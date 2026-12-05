@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://dr-althea-345-relief-cream.speckledcardinal256.chatgpt.site/sitemap.xml

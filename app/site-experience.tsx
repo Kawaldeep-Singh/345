@@ -39,6 +39,11 @@ export default function SiteExperience() {
       gsap.fromTo(".hero-copy > *", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, stagger: 0.12, ease: "power3.out", delay: 0.2 });
       if (heroBackground.current) gsap.to(heroBackground.current, { yPercent: 3, scale: 1.035, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.8 } });
       gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) => gsap.fromTo(el, { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 82%", once: true } }));
+      gsap.utils.toArray<HTMLElement>(".photo-reveal").forEach((frame) => {
+        gsap.fromTo(frame, { y: 28, opacity: 0, scale: 0.985 }, { y: 0, opacity: 1, scale: 1, duration: 1.15, ease: "power3.out", scrollTrigger: { trigger: frame, start: "top 84%", once: true } });
+        const photo = frame.querySelector<HTMLElement>(".parallax-photo");
+        if (photo) gsap.to(photo, { yPercent: -5, scale: 1.07, ease: "none", scrollTrigger: { trigger: frame, start: "top bottom", end: "bottom top", scrub: 0.8 } });
+      });
       gsap.to(".texture-image", { scale: 1, ease: "none", scrollTrigger: { trigger: ".texture-section", start: "top bottom", end: "bottom top", scrub: 0.8 } });
       ScrollTrigger.create({ trigger: ".concept-section", start: "top top", end: "bottom bottom", onUpdate: (self) => setActiveGroup(Math.min(2, Math.floor(self.progress * 3))) });
       const media = gsap.matchMedia();
@@ -110,8 +115,13 @@ export default function SiteExperience() {
       </section>
 
       <section className="ingredients-section section-pad" id="ingredients">
-        <div className="ingredients-heading reveal"><div className="section-label">INGREDIENT NOTES</div><h2>Simple care,<br /><em>considered.</em></h2><p>Selected ingredients, described with care.</p></div>
-        <div className="ingredient-cards">{keyIngredients.map((item, i) => <article className={`ingredient-card reveal card-${i + 1}`} key={item.name}><span className="ingredient-count">0{i + 1}</span><h3>{item.name}</h3><p>{item.benefit}</p><span className="card-rule" /></article>)}</div>
+        <div className="ingredients-heading reveal"><div className="section-label">INGREDIENT NOTES</div><h2>Simple care,<br /><em>considered.</em></h2><p>Selected ingredients, described with care.</p>
+          <figure className="ingredient-still photo-reveal"><Image className="parallax-photo" src="/images/stone-water-still-life.webp" alt="Clear water and a single green leaf on pale travertine" fill sizes="(max-width: 850px) 100vw, 34vw" loading="lazy" /></figure>
+        </div>
+        <div className="ingredient-panel">
+          <div className="ingredient-cards">{keyIngredients.map((item, i) => <article className={`ingredient-card reveal card-${i + 1}`} key={item.name}><span className="ingredient-count">0{i + 1}</span><h3>{item.name}</h3><p>{item.benefit}</p><span className="card-rule" /></article>)}</div>
+          <figure className="botanical-still photo-reveal"><Image className="parallax-photo" src="/images/botanical-still-life.webp" alt="Fresh green leaves and white flowers resting on warm stone" fill sizes="(max-width: 850px) 100vw, 58vw" loading="lazy" /></figure>
+        </div>
       </section>
 
       <section className="ritual-section section-pad" id="ritual">
@@ -120,7 +130,7 @@ export default function SiteExperience() {
       </section>
 
       <section className="skin-section section-pad">
-        <div className="skin-art" aria-hidden="true"><div className="skin-orbit orbit-one" /><div className="skin-orbit orbit-two" /><span>345</span></div>
+        <figure className="skin-art photo-reveal"><Image className="parallax-photo" src="/images/ritual-portrait.webp" alt="Woman gently applying moisturiser to her cheek during a skincare ritual" fill sizes="(max-width: 850px) 100vw, 44vw" loading="lazy" /><figcaption>A moment for skin</figcaption></figure>
         <div className="skin-copy reveal"><div className="section-label">MADE FOR YOUR ROUTINE</div><h2>For the days<br /><em>skin needs ease.</em></h2><p>Suitable for all skin types, including sensitive and acne-prone skin, and post-blemish skin.</p><a className="text-link" href="#ritual">Explore the ritual</a></div>
       </section>
 

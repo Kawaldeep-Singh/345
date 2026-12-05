@@ -67,8 +67,15 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .texture-overlay>p:last-child{max-width:390px;font-size:1rem;line-height:1.75}
 .ingredients-section{display:grid;grid-template-columns:.8fr 1.2fr;gap:10vw;align-items:center;background:#f8f5ef}
 .ingredients-heading>p,.ritual-heading>p{color:#4f584c}
+.ingredient-panel{min-width:0}
+.ingredient-still,.botanical-still,.skin-art{position:relative;overflow:hidden;margin:0;background:#e8e2d6}
+.ingredient-still{width:100%;aspect-ratio:1.42;margin-top:2.8rem}
+.botanical-still{width:100%;aspect-ratio:2.15;margin-top:1.2rem}
+.parallax-photo{object-fit:cover}
 .ingredient-cards{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 .ingredient-card{position:relative;min-height:310px;padding:1.8rem;border-top:1px solid var(--forest);display:flex;flex-direction:column;justify-content:flex-end;background:transparent}
+.ingredient-card{transition:transform .45s ease,background-color .45s ease}
+.ingredient-card:hover{transform:translateY(-5px)}
 .ingredient-card.card-2{margin-top:3rem;background:#ece5d8}
 .ingredient-card.card-3{margin-left:18%;background:#edf0e9}
 .ingredient-count{position:absolute;top:1.2rem;left:1.8rem;font-size:.67rem;letter-spacing:.15em;color:#65745d}
@@ -86,10 +93,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .step-no{display:block;font-size:.68rem;letter-spacing:.14em;color:#637258;margin-bottom:.85rem}
 .ritual-steps h3{font-family:var(--font-cormorant),Georgia,serif;font-size:clamp(1.7rem,2.6vw,2.65rem);font-weight:400;line-height:1.05;color:var(--forest);max-width:250px;margin:0}
 .skin-section{display:grid;grid-template-columns:1fr 1fr;gap:10vw;align-items:center;background:var(--cream)}
-.skin-art{position:relative;min-height:490px;display:grid;place-items:center;overflow:hidden;background:#e6e3d8}
-.skin-art>span{z-index:1;color:var(--forest);font-family:var(--font-cormorant),Georgia,serif;font-size:clamp(8rem,15vw,17rem);letter-spacing:-.08em;line-height:1}
-.skin-orbit{position:absolute;border:1px solid rgba(31,58,42,.18);border-radius:50%;width:72%;aspect-ratio:1}
-.orbit-two{width:94%;border-color:rgba(31,58,42,.1)}
+.skin-art{min-height:490px;aspect-ratio:1.02}
+.skin-art figcaption{position:absolute;left:1.3rem;bottom:1.2rem;padding:.45rem .7rem;background:rgba(246,241,233,.88);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--forest)}
 .skin-copy p{max-width:440px;color:#4c5549;line-height:1.85;margin:1.6rem 0 2rem}
 .text-link{display:inline-block;padding-bottom:.35rem;border-bottom:1px solid var(--forest);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase}
 .faq-section{display:grid;grid-template-columns:.7fr 1.3fr;gap:8vw;background:#f8f5ef}

@@ -4,8 +4,15 @@ import { fileURLToPath } from "node:url";
 
 const outDir = new URL("../public/images/", import.meta.url);
 await mkdir(outDir, { recursive: true });
-await sharp(fileURLToPath(new URL("../public/images/texture-source.jpg", import.meta.url)))
-  .resize({ width: 1200, height: 1200, fit: "inside", withoutEnlargement: true })
-  .webp({ quality: 82, effort: 5 })
-  .toFile(fileURLToPath(new URL("../public/images/texture.webp", import.meta.url)));
+const convertToWebp = (source, destination, width = 1200) => sharp(fileURLToPath(new URL(source, import.meta.url)))
+  .resize({ width, height: width, fit: "inside", withoutEnlargement: true })
+  .webp({ quality: 83, effort: 5 })
+  .toFile(fileURLToPath(new URL(destination, import.meta.url)));
+
+await convertToWebp("../public/images/texture-source.jpg", "../public/images/texture.webp");
+await Promise.all([
+  convertToWebp("../assets/generated/botanical-still-life.png", "../public/images/botanical-still-life.webp"),
+  convertToWebp("../assets/generated/ritual-portrait.png", "../public/images/ritual-portrait.webp"),
+  convertToWebp("../assets/generated/stone-water-still-life.png", "../public/images/stone-water-still-life.webp"),
+]);
 // Keep pack.png byte-for-byte unchanged so the supplied pack label is preserved.

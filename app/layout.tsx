@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   title: "Dr. Althea 345 Relief Cream 50ml | Official Site",
   description: "Meet 345 Relief Cream, a lightweight gel-cream moisturizer for calm, comfortable, balanced-looking skin.",
   alternates: { canonical: "/" },
-  openGraph: { title: "Dr. Althea 345 Relief Cream 50ml | Official Site", description: "A lightweight gel-cream moisturizer for calm, comfortable, balanced-looking skin.", type: "website", images: [{ url: "/images/pack.png", alt: "Dr. Althea 345 Relief Cream tube" }] },
-  twitter: { card: "summary_large_image", title: "Dr. Althea 345 Relief Cream 50ml | Official Site", description: "A lightweight gel-cream moisturizer for calm, comfortable, balanced-looking skin.", images: ["/images/pack.png"] },
+  openGraph: { title: "Dr. Althea 345 Relief Cream 50ml | Official Site", description: "A lightweight gel-cream moisturizer for calm, comfortable, balanced-looking skin.", type: "website", images: [{ url: "/images/hero-banner.jpg", alt: "Dr. Althea 345 Relief Cream official campaign image" }] },
+  twitter: { card: "summary_large_image", title: "Dr. Althea 345 Relief Cream 50ml | Official Site", description: "A lightweight gel-cream moisturizer for calm, comfortable, balanced-looking skin.", images: ["/images/hero-banner.jpg"] },
 };
 
 export const viewport: Viewport = { themeColor: "#F6F1E9", colorScheme: "light" };

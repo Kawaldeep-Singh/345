@@ -19,7 +19,7 @@ function trackBuyClick(retailer: string) {
 export default function SiteExperience() {
   const [solidNav, setSolidNav] = useState(false);
   const [activeGroup, setActiveGroup] = useState(0);
-  const heroProduct = useRef<HTMLDivElement>(null);
+  const heroBackground = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -37,7 +37,7 @@ export default function SiteExperience() {
 
     const ctx = gsap.context(() => {
       gsap.fromTo(".hero-copy > *", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, stagger: 0.12, ease: "power3.out", delay: 0.2 });
-      if (heroProduct.current) gsap.to(heroProduct.current, { yPercent: -6, scale: 1.025, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.8 } });
+      if (heroBackground.current) gsap.to(heroBackground.current, { yPercent: 3, scale: 1.035, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.8 } });
       gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) => gsap.fromTo(el, { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 82%", once: true } }));
       gsap.to(".texture-image", { scale: 1, ease: "none", scrollTrigger: { trigger: ".texture-section", start: "top bottom", end: "bottom top", scrub: 0.8 } });
       ScrollTrigger.create({ trigger: ".concept-section", start: "top top", end: "bottom bottom", onUpdate: (self) => setActiveGroup(Math.min(2, Math.floor(self.progress * 3))) });
@@ -73,16 +73,13 @@ export default function SiteExperience() {
 
     <main id="top">
       <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-wash" aria-hidden="true" />
+        <div className="hero-banner" ref={heroBackground}><Image src="/images/hero-banner.jpg" alt="Dr. Althea 345 Relief Cream campaign image on a warm stone background" fill priority sizes="100vw" /></div>
         <div className="hero-copy">
           <p className="eyebrow">DR. ALTHEA · PRO LAB</p>
           <h1 id="hero-title">345 <em>Relief</em><br />Cream</h1>
           <p className="hero-subtitle">Lightweight gel-cream for calm, comfortable, balanced skin.</p>
           <a className="button button-dark" href="#buy-options" onClick={() => trackBuyClick("retailer-options")}>Buy now</a>
           <div className="hero-notes"><span>Non-comedogenic tested</span><span>50 ml</span></div>
-        </div>
-        <div className="hero-pack" ref={heroProduct}>
-          <Image src="/images/pack.png" alt="Dr. Althea 345 Relief Cream tube, 50 ml" width={1400} height={1400} priority sizes="(max-width: 700px) 80vw, 40vw" />
         </div>
         <p className="hero-index">A considered daily ritual <span>01 / 06</span></p>
       </section>

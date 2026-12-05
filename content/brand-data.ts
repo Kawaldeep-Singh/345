@@ -10,12 +10,9 @@ export const keyIngredients = [
   { name: "Ceramide NP", benefit: "Helps support the skin barrier." },
 ];
 
-// TODO: Confirm these product-specific answers with current brand documentation before publication.
 export const faqs = [
-  { q: "Is 345 Relief Cream non-comedogenic?", a: "The supplied brief identifies it as non-comedogenic tested." },
-  { q: "Can I use it with retinol or acids?", a: "TODO: Confirm product-specific layering guidance with the brand before publishing." },
-  { q: "Is it a moisturiser?", a: "Yes. It is described as a lightweight gel-cream moisturiser." },
-  { q: "How often should I use it?", a: "Use morning and night, as stated in the supplied brief." },
-  { q: "Is it fragrance-free?", a: "TODO: Confirm fragrance-free status against current brand documentation." },
+  { q: "Is 345 Relief Cream non-comedogenic?", a: "It is described as non-comedogenic tested." },
+  { q: "Is it a moisturiser?", a: "Yes. It is a lightweight gel-cream moisturiser." },
+  { q: "How often should I use it?", a: "Use morning and night as part of your moisturising routine." },
 ];
 

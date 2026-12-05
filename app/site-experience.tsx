@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import Script from "next/script";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { faqs, ingredientGroups, keyIngredients } from "@/content/brand-data";
-import { retailerLinks } from "@/content/links";
 import { legalText } from "@/content/legal";
+import { formatMoney, type StoreConfig } from "@/lib/store";
 
 function trackBuyClick(retailer: string) {
   const w = window as typeof window & { gtag?: (...args: unknown[]) => void; fbq?: (...args: unknown[]) => void };
@@ -16,10 +16,13 @@ function trackBuyClick(retailer: string) {
   w.fbq?.("track", "InitiateCheckout", { content_name: "Dr. Althea 345 Relief Cream", retailer });
 }
 
-export default function SiteExperience() {
+type SiteExperienceProps = {
+  storePrice: Pick<StoreConfig, "unitPricePaise" | "compareAtPaise"> | null;
+};
+
+export default function SiteExperience({ storePrice }: SiteExperienceProps) {
   const [solidNav, setSolidNav] = useState(false);
   const [activeGroup, setActiveGroup] = useState(0);
-  const heroBackground = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -37,7 +40,6 @@ export default function SiteExperience() {
 
     const ctx = gsap.context(() => {
       gsap.fromTo(".hero-copy > *", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, stagger: 0.12, ease: "power3.out", delay: 0.2 });
-      if (heroBackground.current) gsap.to(heroBackground.current, { yPercent: 3, scale: 1.035, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.8 } });
       gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) => gsap.fromTo(el, { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 82%", once: true } }));
       gsap.utils.toArray<HTMLElement>(".photo-reveal").forEach((frame) => {
         gsap.fromTo(frame, { y: 28, opacity: 0, scale: 0.985 }, { y: 0, opacity: 1, scale: 1, duration: 1.15, ease: "power3.out", scrollTrigger: { trigger: frame, start: "top 84%", once: true } });
@@ -73,25 +75,36 @@ export default function SiteExperience() {
       <nav className="desktop-nav" aria-label="Main navigation">
         <a href="#concept">Concept</a><a href="#ingredients">Ingredients</a><a href="#ritual">Ritual</a><a href="#faq">FAQ</a>
       </nav>
-      <a className="nav-buy" href="#buy-options" onClick={() => trackBuyClick("retailer-options")}>Buy now</a>
+      <a className="nav-buy" href="/checkout" onClick={() => trackBuyClick("checkout")}>Buy now</a>
     </header>
 
     <main id="top">
       <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-banner" ref={heroBackground}><Image src="/images/hero-banner.jpg" alt="Dr. Althea 345 Relief Cream campaign image on a warm stone background" fill priority sizes="100vw" /></div>
+        <div className="hero-banner"><Image src="/images/hero-banner-expanded-4k.webp" alt="Dr. Althea 345 Relief Cream shown fully against a warm stone setting" fill priority sizes="100vw" /></div>
         <div className="hero-copy">
           <p className="eyebrow">DR. ALTHEA · PRO LAB</p>
           <h1 id="hero-title">345 <em>Relief</em><br />Cream</h1>
           <p className="hero-subtitle">Lightweight gel-cream for calm, comfortable, balanced skin.</p>
-          <a className="button button-dark" href="#buy-options" onClick={() => trackBuyClick("retailer-options")}>Buy now</a>
+          {storePrice?.unitPricePaise && <div className="hero-price" aria-label={`Special offer ${formatMoney(storePrice.unitPricePaise)} per jar`}><span className="hero-price-caption">SPECIAL OFFER</span><div className="hero-price-line">{storePrice.compareAtPaise && storePrice.compareAtPaise > storePrice.unitPricePaise && <del>{formatMoney(storePrice.compareAtPaise)}</del>}<strong>{formatMoney(storePrice.unitPricePaise)}</strong><span className="hero-price-size">per 50 ml jar</span>{storePrice.compareAtPaise && storePrice.compareAtPaise > storePrice.unitPricePaise && <span className="hero-price-discount">{Math.round((storePrice.compareAtPaise - storePrice.unitPricePaise) / storePrice.compareAtPaise * 100)}% OFF</span>}</div></div>}
+          <a className="button button-dark" href="/checkout" onClick={() => trackBuyClick("checkout")}>Buy now</a>
           <div className="hero-notes"><span>Non-comedogenic tested</span><span>50 ml</span></div>
         </div>
         <p className="hero-index">A considered daily ritual <span>01 / 06</span></p>
       </section>
 
       <section className="intro section-pad">
-        <div className="section-label reveal">THE 3 · 4 · 5 CONCEPT</div>
         <div className="intro-content reveal"><p className="eyebrow">A thoughtful balance</p><h2>Three ways to care.<br /><em>One quiet ritual.</em></h2><p>345 brings together ingredient groupings for blemish relief, nourishment and soothing care in a lightweight daily moisturiser.</p></div>
+        <div className="intro-visual photo-reveal">
+          <p className="section-label">THE 3 · 4 · 5 CONCEPT</p>
+          <Image
+            className="intro-photo"
+            src="/images/intro-cream-still-life.webp"
+            alt="Dr. Althea 345 Relief Cream tube beside a swirl of cream on a stone tray"
+            width={1086}
+            height={1448}
+            sizes="(max-width: 850px) min(90vw, 25rem), min(33vw, 25rem)"
+          />
+        </div>
         <span className="intro-mark" aria-hidden="true">345</span>
       </section>
 
@@ -140,9 +153,8 @@ export default function SiteExperience() {
       </section>
 
       <section className="final-cta" id="buy-options">
-        <div className="cta-copy reveal"><p className="eyebrow">DR. ALTHEA · 50 ML</p><h2>Add 345 to<br /><em>your routine.</em></h2><p>A light, considered layer of daily moisture.</p></div>
-      <div className="cta-actions reveal">{retailerLinks.map((store) => store.url ? <a className="retailer-button" href={store.url} key={store.name} onClick={() => trackBuyClick(store.name)}>{store.name}</a> : <button className="retailer-button retailer-placeholder" type="button" disabled key={store.name}>{store.name}<small>Link to be added</small></button>)}</div>
-        <p className="cta-footnote">Authorised retailer links will appear here.</p>
+        <div className="cta-copy reveal"><p className="eyebrow">DR. ALTHEA · 50 ML</p><h2>Add 345 to<br /><em>your routine.</em></h2><p>A light, considered layer of daily moisture.</p>{storePrice?.unitPricePaise && <div className="cta-price"><span className="cta-price-caption">SPECIAL OFFER &middot; PER JAR</span><div className="cta-price-line">{storePrice.compareAtPaise && storePrice.compareAtPaise > storePrice.unitPricePaise && <del>{formatMoney(storePrice.compareAtPaise)}</del>}<strong>{formatMoney(storePrice.unitPricePaise)}</strong>{storePrice.compareAtPaise && storePrice.compareAtPaise > storePrice.unitPricePaise && <span className="cta-discount">{Math.round((storePrice.compareAtPaise-storePrice.unitPricePaise)/storePrice.compareAtPaise*100)}% OFF</span>}</div></div>}</div>
+      <div className="cta-actions reveal"><a className="retailer-button" href="/checkout" onClick={() => trackBuyClick("checkout")}>Continue to checkout</a><p className="cta-footnote">Secure order details · Pay on delivery when enabled</p></div>
       </section>
     </main>
 
@@ -152,6 +164,6 @@ export default function SiteExperience() {
       <div className="footer-links"><a href="#footer">Privacy</a><a href="#footer">Terms</a><a href="#footer">Contact</a></div>
       <small id="footer">© {new Date().getFullYear()} Dr. Althea. All rights reserved.</small>
     </footer>
-    <a className="mobile-buy" href="#buy-options" onClick={() => trackBuyClick("retailer-options")}>Buy now</a>
+    <a className="mobile-buy" href="/checkout" onClick={() => trackBuyClick("checkout")}>Buy now</a>
   </>;
 }

@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
+import { previewPhoto, seller, stock } from "@/content/seller";
 import { indexStorefront, siteUrl } from "@/lib/site-url";
 import { PRODUCT_NAME } from "@/lib/store";
-import { getStoreSettings } from "@/lib/store-settings";
+import { getStorefrontOffer, storefrontLive } from "@/lib/storefront";
 import SiteExperience from "./site-experience";
+import StoreFooter from "./store-footer";
 
 export const dynamic = "force-dynamic";
 
-const productTitle = `${PRODUCT_NAME} 50 ml`;
-const description = "Shop Dr. Althea 345 Relief Cream 50 ml, a lightweight Korean gel-cream moisturiser with niacinamide, panthenol and ceramide NP for daily hydration.";
+const productTitle = `${PRODUCT_NAME} 50 ml | ${seller.name}`;
+const description = `Explore Dr. Althea 345 Relief Cream 50 ml at ${seller.name}, an independent skincare retailer. See product details and cash on delivery information.`;
 const shareImage = {
-  url: "/images/og-345-relief-cream.jpg",
+  url: "/share-card",
   width: 1200,
   height: 630,
-  type: "image/jpeg",
-  alt: "Dr. Althea 345 Relief Cream 50 ml tube on a warm stone tray",
+  type: "image/png",
+  alt: `${seller.name} storefront for Dr. Althea 345 Relief Cream 50 ml`,
 };
 
 export const metadata: Metadata = {
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "/",
-    siteName: "Dr. Althea 345 Relief Cream",
+    siteName: seller.name,
     locale: "en_IN",
     title: productTitle,
     description,
@@ -39,33 +41,33 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const settings = await getStoreSettings().catch(() => null);
-  const unitPricePaise = settings?.unitPricePaise;
-  const hasPrice = typeof unitPricePaise === "number" && Number.isSafeInteger(unitPricePaise) && unitPricePaise > 0;
-  const storePrice = hasPrice ? { unitPricePaise, compareAtPaise: settings?.compareAtPaise ?? null } : null;
+  const offer = storefrontLive ? await getStorefrontOffer().catch(() => null) : null;
+  const unitPricePaise = offer?.unitPricePaise ?? null;
   const product = {
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": new URL("/#product", siteUrl).href,
     url: siteUrl.href,
-    name: productTitle,
+    name: `${PRODUCT_NAME} 50 ml`,
     brand: { "@type": "Brand", name: "Dr. Althea" },
-    image: ["/images/pack.png", "/images/intro-cream-still-life.webp"].map(path => new URL(path, siteUrl).href),
+    image: [stock.frontPhoto || previewPhoto, stock.backPhoto].filter(Boolean).map(path => new URL(path, siteUrl).href),
     description,
-    ...(hasPrice && settings?.codEnabled && {
+    ...(unitPricePaise !== null && offer?.codEnabled && {
       offers: {
         "@type": "Offer",
         url: siteUrl.href,
         price: (unitPricePaise / 100).toFixed(2),
-        priceCurrency: settings.currency,
+        priceCurrency: offer.currency,
+        seller: { "@type": "Organization", name: seller.legalName, url: siteUrl.href },
       },
     }),
   };
 
   return (
     <div className="storefront-page min-h-screen">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(product).replace(/</g, "\\u003c") }} />
-      <SiteExperience storePrice={storePrice} />
+      {storefrontLive && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(product).replace(/</g, "\\u003c") }} />}
+      <SiteExperience offer={offer} preview={!storefrontLive} />
+      <StoreFooter />
     </div>
   );
 }

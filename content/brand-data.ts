@@ -11,7 +11,6 @@ export const keyIngredients = [
 ];
 
 export const faqs = [
-  { q: "Is 345 Relief Cream non-comedogenic?", a: "It is described as non-comedogenic tested." },
   { q: "Is it a moisturiser?", a: "Yes. It is a lightweight gel-cream moisturiser." },
   { q: "How often should I use it?", a: "Use morning and night as part of your moisturising routine." },
 ];

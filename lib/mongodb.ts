@@ -1,7 +1,7 @@
 import { MongoClient, type Db } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
-const dbName = process.env.MONGODB_DB || "dr_althea_store";
+const dbName = process.env.MONGODB_DB || "skincare_store_v2";
 
 declare global {
   // eslint-disable-next-line no-var

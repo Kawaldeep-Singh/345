@@ -1,20 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
-import { siteUrl } from "@/lib/site-url";
+import { seller } from "@/content/seller";
+import { indexStorefront, siteUrl } from "@/lib/site-url";
 import "./globals.css";
+import "./storefront-v2.css";
 
 const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-cormorant", display: "swap" });
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-inter", display: "swap" });
 export const metadata: Metadata = {
   metadataBase: siteUrl,
-  icons: {
-    icon: [
-      { url: "/favicon.ico", type: "image/x-icon" },
-      { url: "/favicon-345.png", type: "image/png", sizes: "512x512" },
-    ],
-    shortcut: "/favicon.ico",
-    apple: "/favicon-345.png",
-  },
+  title: seller.name,
+  robots: indexStorefront ? undefined : { index: false, follow: false },
+  icons: { icon: "/icon", apple: "/icon" },
 };
 
 export const viewport: Viewport = { themeColor: "#F6F1E9", colorScheme: "light" };

@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
 
-const COOKIE = "dr_althea_admin";
+export const ADMIN_COOKIE = "skincare_v2_admin";
 const SESSION_SECONDS = 60 * 60 * 8;
 
 export function isSameOrigin(request: Request) {
@@ -40,7 +40,7 @@ export function verifyAdminCredentials(email: string, password: string) {
 
 export function setAdminSession(response: NextResponse, email: string) {
   const payload = Buffer.from(JSON.stringify({ email, exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS })).toString("base64url");
-  response.cookies.set(COOKIE, `${payload}.${sign(payload)}`, {
+  response.cookies.set(ADMIN_COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
@@ -50,12 +50,15 @@ export function setAdminSession(response: NextResponse, email: string) {
 }
 
 export function clearAdminSession(response: NextResponse) {
-  response.cookies.set(COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 0 });
+  response.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 0 });
 }
 
 export function isAdminRequest(request: NextRequest) {
+  return isAdminSession(request.cookies.get(ADMIN_COOKIE)?.value);
+}
+
+export function isAdminSession(token: string | undefined) {
   try {
-    const token = request.cookies.get(COOKIE)?.value;
     if (!token) return false;
     const [payload, signature] = token.split(".");
     if (!payload || !signature || !safeEqual(signature, sign(payload))) return false;

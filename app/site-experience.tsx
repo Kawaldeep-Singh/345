@@ -1,26 +1,29 @@
 "use client";
 
 import Image from "next/image";
-import Script from "next/script";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { faqs, ingredientGroups, keyIngredients } from "@/content/brand-data";
-import { legalText } from "@/content/legal";
-import { formatMoney, type StoreConfig } from "@/lib/store";
-
-function trackBuyClick(retailer: string) {
-  const w = window as typeof window & { gtag?: (...args: unknown[]) => void; fbq?: (...args: unknown[]) => void };
-  w.gtag?.("event", "buy_now_click", { retailer, product: "Dr. Althea 345 Relief Cream" });
-  w.fbq?.("track", "InitiateCheckout", { content_name: "Dr. Althea 345 Relief Cream", retailer });
-}
+import { fulfilment, previewPricePaise, seller, stock } from "@/content/seller";
+import { formatMoney, PRODUCT_NAME, type StorefrontOffer } from "@/lib/store";
+import ProductPrice from "./product-price";
+import ProductGallery from "./product-gallery";
 
 type SiteExperienceProps = {
-  storePrice: Pick<StoreConfig, "unitPricePaise" | "compareAtPaise"> | null;
+  offer: StorefrontOffer | null;
+  preview: boolean;
 };
 
-export default function SiteExperience({ storePrice }: SiteExperienceProps) {
+export default function SiteExperience({ offer, preview }: SiteExperienceProps) {
+  const price = preview ? previewPricePaise : offer?.unitPricePaise ?? null;
+  const compareAt = offer?.compareAtPaise ?? null;
+  const checkoutLabel = preview ? "Preview checkout" : "Buy now";
+  const [quantity, setQuantity] = useState(1);
+  const checkoutHref = `/checkout?quantity=${quantity}`;
+  const subtotal = price === null ? null : price * quantity;
   const [solidNav, setSolidNav] = useState(false);
   const [activeGroup, setActiveGroup] = useState(0);
 
@@ -67,29 +70,89 @@ export default function SiteExperience({ storePrice }: SiteExperienceProps) {
   }, []);
 
   return <>
-    {process.env.NEXT_PUBLIC_GA4_ID && <><Script src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA4_ID}`} strategy="afterInteractive" /><Script id="ga4-init" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag('js',new Date());gtag('config','${process.env.NEXT_PUBLIC_GA4_ID}');`}</Script></>}
-    {process.env.NEXT_PUBLIC_META_PIXEL_ID && <Script id="meta-pixel" strategy="afterInteractive">{`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${process.env.NEXT_PUBLIC_META_PIXEL_ID}');fbq('track','PageView');`}</Script>}
-
-    <header className={`site-nav ${solidNav ? "is-solid" : ""}`}>
-      <a className="wordmark" href="#top" aria-label="Dr. Althea home">DR. ALTHEA</a>
+    <header className={`site-nav v2-nav ${solidNav ? "is-solid" : ""}`}>
+      <Link className="wordmark" href="/" aria-label={`${seller.name} home`}>{seller.name}</Link>
       <nav className="desktop-nav" aria-label="Main navigation">
-        <a href="#concept">Concept</a><a href="#ingredients">Ingredients</a><a href="#ritual">Ritual</a><a href="#faq">FAQ</a>
+        <a href="#product-details">Product</a>
+        <a href="#ingredients">Ingredients</a>
+        <a href="#ritual">Routine</a>
+        <a href="#faq">FAQ</a>
       </nav>
-      <a className="nav-buy" href="/checkout" onClick={() => trackBuyClick("checkout")}>Buy now</a>
+      <Link className="nav-buy" href={checkoutHref}>{checkoutLabel}</Link>
     </header>
 
     <main id="top">
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-banner"><Image src="/images/hero-banner-expanded-4k.webp" alt="Dr. Althea 345 Relief Cream shown fully against a warm stone setting" fill priority sizes="100vw" /></div>
+      <section className="hero v2-hero" aria-labelledby="hero-title">
+        <nav className="v2-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/">Home</Link><span aria-hidden="true">/</span><span>Dr. Althea 345 Relief Cream</span>
+        </nav>
+        <ProductGallery />
         <div className="hero-copy">
-          <p className="eyebrow">DR. ALTHEA · PRO LAB</p>
+          <div className="v2-product-heading">
+            <p className="eyebrow">Dr. Althea &middot; 50 ml</p>
+            {preview && <span className="v2-preview-label">Store preview</span>}
+          </div>
           <h1 id="hero-title">345 <em>Relief</em><br />Cream</h1>
-          <p className="hero-subtitle">Lightweight gel-cream for calm, comfortable, balanced skin.</p>
-          {storePrice?.unitPricePaise && <div className="hero-price" aria-label={`Special offer ${formatMoney(storePrice.unitPricePaise)} per jar`}><span className="hero-price-caption">SPECIAL OFFER</span><div className="hero-price-line">{storePrice.compareAtPaise && storePrice.compareAtPaise > storePrice.unitPricePaise && <del>{formatMoney(storePrice.compareAtPaise)}</del>}<strong>{formatMoney(storePrice.unitPricePaise)}</strong><span className="hero-price-size">per 50 ml jar</span>{storePrice.compareAtPaise && storePrice.compareAtPaise > storePrice.unitPricePaise && <span className="hero-price-discount">{Math.round((storePrice.compareAtPaise - storePrice.unitPricePaise) / storePrice.compareAtPaise * 100)}% OFF</span>}</div></div>}
-          <a className="button button-dark" href="/checkout" onClick={() => trackBuyClick("checkout")}>Buy now</a>
-          <div className="hero-notes"><span>Non-comedogenic tested</span><span>50 ml</span></div>
+          <p className="hero-subtitle">Daily moisture, with a light and comfortable finish.</p>
+          <ul className="v2-product-highlights">
+            <li>Lightweight gel-cream texture</li>
+            <li>Niacinamide, panthenol & ceramide NP</li>
+          </ul>
+          <ProductPrice price={price} compareAt={compareAt} preview={preview} />
+          <div className="v2-purchase-row">
+            <div className="v2-quantity-field">
+              <span id="product-quantity-label">Quantity</span>
+              <div className="v2-quantity-control" role="group" aria-labelledby="product-quantity-label">
+                <button type="button" disabled={quantity === 1} aria-label="Decrease quantity" onClick={() => setQuantity(count => Math.max(1, count - 1))}>−</button>
+                <output aria-label="Selected quantity" aria-live="polite">{quantity}</output>
+                <button type="button" disabled={quantity === 5} aria-label="Increase quantity" onClick={() => setQuantity(count => Math.min(5, count + 1))}>+</button>
+              </div>
+            </div>
+            <div className="v2-subtotal" aria-live="polite">
+              <span>Subtotal · {quantity} {quantity === 1 ? "tube" : "tubes"}</span>
+              <strong>{subtotal === null ? "Price unavailable" : formatMoney(subtotal)}</strong>
+            </div>
+          </div>
+          <Link className="button button-dark v2-buy-button" href={checkoutHref}>
+            {checkoutLabel}<span aria-hidden="true">↗</span>
+          </Link>
+          <p className="v2-seller-line">Sold and fulfilled by <strong>{seller.name}</strong>, an independent retailer.</p>
+          <div className="v2-buying-details">
+            <div><span>Payment</span><strong>{preview ? "COD planned at launch" : offer?.codEnabled ? "Cash on delivery" : "Currently unavailable"}</strong></div>
+            <div><span>Shipping</span><strong>{preview || offer?.shippingPaise == null ? "To be confirmed" : offer.shippingPaise === 0 ? "Free" : formatMoney(offer.shippingPaise)}</strong></div>
+            {fulfilment.deliveryEstimate && <div><span>Delivery estimate</span><strong>{fulfilment.deliveryEstimate}</strong></div>}
+          </div>
+          <div className="v2-purchase-links">
+            <Link href="/policies/shipping">Delivery details</Link>
+            <Link href="/policies/returns">Returns & refunds</Link>
+            <Link href="/policies/contact">Ask a question</Link>
+          </div>
         </div>
-        <p className="hero-index">A considered daily ritual <span>01 / 06</span></p>
+      </section>
+
+      <section className="v2-details section-pad" id="product-details" aria-labelledby="product-details-title">
+        <div className="reveal">
+          <p className="eyebrow">Product details</p>
+          <h2 id="product-details-title">Know what<br /><em>arrives.</em></h2>
+          <p>Check the pack, seller and delivery information before you order.</p>
+          {stock.backPhoto && <figure className="v2-back-pack">
+            <Image src={stock.backPhoto} alt={`Back label of ${PRODUCT_NAME}`} fill sizes="(max-width: 850px) 90vw, 40vw" />
+          </figure>}
+        </div>
+        <div className="v2-fact-panel reveal">
+          <dl>
+            <div><dt>Product</dt><dd>{PRODUCT_NAME}</dd></div>
+            <div><dt>Net quantity</dt><dd>50 ml</dd></div>
+            <div><dt>Sold by</dt><dd>{seller.legalName || seller.name}</dd></div>
+            {stock.countryOfOrigin && <div><dt>Country of origin</dt><dd>{stock.countryOfOrigin}</dd></div>}
+            {stock.importerName && <div><dt>Importer</dt><dd>{stock.importerName}<br />{stock.importerAddress}</dd></div>}
+            {stock.batch && <div><dt>Batch</dt><dd>{stock.batch}</dd></div>}
+            {stock.useBy && <div><dt>Use by</dt><dd>{stock.useBy}</dd></div>}
+            {stock.mrpPaise !== null && <div><dt>Printed MRP</dt><dd>{formatMoney(stock.mrpPaise)}</dd></div>}
+          </dl>
+          {preview && <p className="v2-muted">Pack declarations and current stock details are pending confirmation.</p>}
+          <Link className="text-link" href="/policies/shipping">Shipping & delivery</Link>
+        </div>
       </section>
 
       <section className="intro section-pad">
@@ -98,10 +161,11 @@ export default function SiteExperience({ storePrice }: SiteExperienceProps) {
           <p className="section-label">THE 3 · 4 · 5 CONCEPT</p>
           <Image
             className="intro-photo"
-            src="/images/intro-cream-still-life.webp"
-            alt="Dr. Althea 345 Relief Cream tube beside a swirl of cream on a stone tray"
+            src={stock.backPhoto || stock.frontPhoto || "/images/intro-cream-still-life.webp"}
+            alt={stock.backPhoto ? `Back label of ${PRODUCT_NAME}` : `${PRODUCT_NAME} product image`}
             width={1086}
             height={1448}
+            style={{ height: "auto", objectFit: "contain" }}
             sizes="(max-width: 850px) min(90vw, 25rem), min(33vw, 25rem)"
           />
         </div>
@@ -144,7 +208,7 @@ export default function SiteExperience({ storePrice }: SiteExperienceProps) {
 
       <section className="skin-section section-pad">
         <figure className="skin-art photo-reveal"><Image className="parallax-photo" src="/images/ritual-portrait.webp" alt="Woman gently applying moisturiser to her cheek during a skincare ritual" fill sizes="(max-width: 850px) 100vw, 44vw" loading="lazy" /><figcaption>A moment for skin</figcaption></figure>
-        <div className="skin-copy reveal"><div className="section-label">MADE FOR YOUR ROUTINE</div><h2>For the days<br /><em>skin needs ease.</em></h2><p>Suitable for all skin types, including sensitive and acne-prone skin, and post-blemish skin.</p><a className="text-link" href="#ritual">Explore the ritual</a></div>
+        <div className="skin-copy reveal"><div className="section-label">MADE FOR YOUR ROUTINE</div><h2>For the days<br /><em>skin needs ease.</em></h2><p>Use it after cleansing as your moisturising step. Follow the directions on your pack.</p><a className="text-link" href="#ritual">Explore the ritual</a></div>
       </section>
 
       <section className="faq-section section-pad" id="faq">
@@ -152,18 +216,22 @@ export default function SiteExperience({ storePrice }: SiteExperienceProps) {
         <div className="faq-list">{faqs.map((item) => <details className="faq-item" key={item.q}><summary>{item.q}<span aria-hidden="true" /></summary><p>{item.a}</p></details>)}</div>
       </section>
 
+
       <section className="final-cta" id="buy-options">
-        <div className="cta-copy reveal"><p className="eyebrow">DR. ALTHEA · 50 ML</p><h2>Add 345 to<br /><em>your routine.</em></h2><p>A light, considered layer of daily moisture.</p>{storePrice?.unitPricePaise && <div className="cta-price"><span className="cta-price-caption">SPECIAL OFFER &middot; PER JAR</span><div className="cta-price-line">{storePrice.compareAtPaise && storePrice.compareAtPaise > storePrice.unitPricePaise && <del>{formatMoney(storePrice.compareAtPaise)}</del>}<strong>{formatMoney(storePrice.unitPricePaise)}</strong>{storePrice.compareAtPaise && storePrice.compareAtPaise > storePrice.unitPricePaise && <span className="cta-discount">{Math.round((storePrice.compareAtPaise-storePrice.unitPricePaise)/storePrice.compareAtPaise*100)}% OFF</span>}</div></div>}</div>
-      <div className="cta-actions reveal"><a className="retailer-button" href="/checkout" onClick={() => trackBuyClick("checkout")}>Continue to checkout</a><p className="cta-footnote">Secure order details · Pay on delivery when enabled</p></div>
+        <div className="cta-copy reveal">
+          <h2>Add 345 to<br /><em>your routine.</em></h2>
+          <p>Dr. Althea 345 Relief Cream &middot; 50 ml</p>
+        </div>
+        <div className="cta-actions reveal">
+          <ProductPrice price={price} compareAt={compareAt} preview={preview} />
+          <Link className="retailer-button" href={checkoutHref}>{checkoutLabel} <span aria-hidden="true">&#8599;</span></Link>
+          <p className="cta-footnote">{offer?.codEnabled ? "Cash on delivery" : `Sold by ${seller.name}`}</p>
+        </div>
       </section>
     </main>
-
-    <footer className="site-footer">
-      <a className="wordmark" href="#top">DR. ALTHEA</a>
-      <p>{legalText}</p>
-      <div className="footer-links"><a href="#footer">Privacy</a><a href="#footer">Terms</a><a href="#footer">Contact</a></div>
-      <small id="footer">© {new Date().getFullYear()} Dr. Althea. All rights reserved.</small>
-    </footer>
-    <a className="mobile-buy" href="/checkout" onClick={() => trackBuyClick("checkout")}>Buy now</a>
+    <div className="v2-mobile-buy">
+      <div aria-live="polite"><span>{quantity} {quantity === 1 ? "tube" : "tubes"} · {preview ? "Preview subtotal" : "Subtotal"}</span><strong>{subtotal === null ? "Price unavailable" : formatMoney(subtotal)}</strong></div>
+      <Link className="button button-dark" href={checkoutHref}>{checkoutLabel}<span aria-hidden="true">↗</span></Link>
+    </div>
   </>;
 }

@@ -16,6 +16,14 @@ export type StoreConfig = {
   updatedAt?: Date | string;
 };
 
+export type StorefrontOffer = {
+  unitPricePaise: number | null;
+  compareAtPaise: number | null;
+  shippingPaise: number | null;
+  codEnabled: boolean;
+  currency: "INR";
+};
+
 export type OrderRecord = {
   _id?: ObjectId;
   orderNumber: string;

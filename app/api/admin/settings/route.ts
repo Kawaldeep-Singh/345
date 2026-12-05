@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { stock } from "@/content/seller";
 import { isAdminRequest, isSameOrigin } from "@/lib/admin-auth";
 import { getDatabase } from "@/lib/mongodb";
 import { DEFAULT_STORE_CONFIG, STORE_CONFIG_ID, type StoreConfig } from "@/lib/store";
@@ -22,10 +23,17 @@ export async function PUT(request: NextRequest) {
   try {
     const { priceRupees, compareAtRupees, shippingRupees, codEnabled } = await request.json();
     const price = Math.round(Number(priceRupees) * 100);
-    const compareAt = Math.round(Number(compareAtRupees) * 100);
+    const hasCompareAt = compareAtRupees !== undefined && compareAtRupees !== null && String(compareAtRupees).trim() !== "";
+    const compareAt = hasCompareAt ? Math.round(Number(compareAtRupees) * 100) : null;
     const shipping = Math.round(Number(shippingRupees) * 100);
-    if (!Number.isSafeInteger(price) || price < 1 || price > 100000000 || !Number.isSafeInteger(compareAt) || compareAt < price || compareAt > 100000000 || !Number.isSafeInteger(shipping) || shipping < 0 || shipping > 10000000 || typeof codEnabled !== "boolean") {
-      return NextResponse.json({ error: "Enter a valid selling price, MRP at or above that price, and shipping fee." }, { status: 400 });
+    if (!Number.isSafeInteger(price) || price < 1 || price > 100000000 || !Number.isSafeInteger(shipping) || shipping < 0 || shipping > 10000000 || typeof codEnabled !== "boolean") {
+      return NextResponse.json({ error: "Enter a valid selling price and shipping fee." }, { status: 400 });
+    }
+    if (stock.mrpPaise !== null && price > stock.mrpPaise) {
+      return NextResponse.json({ error: "The selling price must be at or below the verified pack MRP." }, { status: 400 });
+    }
+    if (compareAt !== null && (compareAt !== stock.mrpPaise || compareAt <= price)) {
+      return NextResponse.json({ error: "To show a discount, enter the verified pack MRP above the selling price. Otherwise, leave MRP blank." }, { status: 400 });
     }
     const config: StoreConfig = { ...DEFAULT_STORE_CONFIG, unitPricePaise: price, compareAtPaise: compareAt, shippingPaise: shipping, codEnabled, updatedAt: new Date() };
     const db = await getDatabase();

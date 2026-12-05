@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
-import { STORE_CONFIG_ID, type OrderRecord, type StoreConfig } from "@/lib/store";
+import type { OrderRecord } from "@/lib/store";
+import { getStorefrontOffer, storefrontLive } from "@/lib/storefront";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,9 +10,15 @@ export const dynamic = "force-dynamic";
 const clean = (value: unknown, limit: number) => typeof value === "string" ? value.trim().replace(/[\u0000-\u001f\u007f]/g, "").slice(0, limit) : "";
 
 export async function POST(request: Request) {
+  if (!storefrontLive) {
+    return NextResponse.json({ error: "Orders are unavailable in store preview." }, { status: 503 });
+  }
+
   try {
-    const body = await request.json();
-    if (clean(body.website, 200)) return NextResponse.json({ error: "Unable to place order." }, { status: 400 });
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || clean(body.website, 200)) {
+      return NextResponse.json({ error: "Unable to place order." }, { status: 400 });
+    }
     const customer = {
       name: clean(body.name, 100),
       email: clean(body.email, 254).toLowerCase(),
@@ -29,31 +36,34 @@ export async function POST(request: Request) {
     const quantity = Number(body.quantity);
     const emailOkay = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email);
     const phoneOkay = /^[+()\d .-]{7,24}$/.test(customer.phone);
-    if (!customer.name || !emailOkay || !phoneOkay || !address.line1 || !address.city || !address.state || !address.postalCode || !address.country || !Number.isInteger(quantity) || quantity < 1 || quantity > 5 || body.paymentMethod !== "cod" || body.consent !== true) {
+    const addressOkay = Boolean(address.line1 && address.city && address.state && /^[1-9][0-9]{5}$/.test(address.postalCode) && address.country === "India");
+    if (!customer.name || !emailOkay || !phoneOkay || !addressOkay || !Number.isInteger(quantity) || quantity < 1 || quantity > 5 || body.paymentMethod !== "cod" || body.consent !== true) {
       return NextResponse.json({ error: "Please check your details and required consent." }, { status: 400 });
     }
 
-    const db = await getDatabase();
-    const config = await db.collection<StoreConfig>("settings").findOne({ _id: STORE_CONFIG_ID });
-    if (!config || !config.codEnabled || !Number.isSafeInteger(config.unitPricePaise) || (config.unitPricePaise ?? 0) < 1 || !Number.isSafeInteger(config.shippingPaise) || config.shippingPaise < 0) {
+    const offer = await getStorefrontOffer();
+    const { unitPricePaise, shippingPaise } = offer;
+    if (!offer.codEnabled || unitPricePaise === null || shippingPaise === null) {
       return NextResponse.json({ error: "Checkout is not available yet. Please contact the store." }, { status: 503 });
     }
-    const totalPaise = config.unitPricePaise! * quantity + config.shippingPaise;
-    if (!Number.isSafeInteger(totalPaise)) return NextResponse.json({ error: "Unable to calculate this order." }, { status: 400 });
-    const compareAtPaise = config.compareAtPaise ?? config.unitPricePaise!;
-    if (!Number.isSafeInteger(compareAtPaise) || compareAtPaise < config.unitPricePaise!) return NextResponse.json({ error: "Unable to calculate this offer." }, { status: 400 });
-    const discountPaise = (compareAtPaise - config.unitPricePaise!) * quantity;
+    const totalPaise = unitPricePaise * quantity + shippingPaise;
+    if (!Number.isSafeInteger(totalPaise) || body.expectedTotalPaise !== totalPaise) {
+      return NextResponse.json({ error: "The checkout total has changed. Reload checkout to review the current price before ordering." }, { status: 409 });
+    }
+
+    const compareAtPaise = offer.compareAtPaise ?? unitPricePaise;
+    const discountPaise = (compareAtPaise - unitPricePaise) * quantity;
 
     const now = new Date();
     const order: OrderRecord = {
-      orderNumber: `DA-${now.toISOString().slice(0, 10).replaceAll("-", "")}-${randomBytes(4).toString("hex").toUpperCase()}`,
+      orderNumber: `ORD-${now.toISOString().slice(0, 10).replaceAll("-", "")}-${randomBytes(4).toString("hex").toUpperCase()}`,
       customer,
       address,
       quantity,
-      unitPricePaise: config.unitPricePaise!,
+      unitPricePaise,
       compareAtPaise,
       discountPaise,
-      shippingPaise: config.shippingPaise,
+      shippingPaise,
       totalPaise,
       currency: "INR",
       paymentMethod: "cod",
@@ -61,6 +71,7 @@ export async function POST(request: Request) {
       createdAt: now,
       updatedAt: now,
     };
+    const db = await getDatabase();
     await db.collection<OrderRecord>("orders").insertOne(order);
     return NextResponse.json({ orderNumber: order.orderNumber, totalPaise: order.totalPaise, discountPaise: order.discountPaise, currency: order.currency }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {

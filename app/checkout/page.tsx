@@ -1,25 +1,42 @@
 import Link from "next/link";
 import Image from "next/image";
+import { policyLinks, previewPhoto, seller, stock } from "@/content/seller";
+import { PRODUCT_NAME } from "@/lib/store";
+import { parseQuantity } from "@/lib/quantity";
+import { getStorefrontOffer, storefrontLive } from "@/lib/storefront";
+import StoreFooter from "../store-footer";
 import CheckoutForm from "./checkout-form";
+import CheckoutPreview from "./checkout-preview";
 
-export const metadata = { title: "Checkout | Dr. Althea 345 Relief Cream", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
+export const metadata = { title: `Checkout | ${seller.name}`, robots: { index: false, follow: false } };
 
-export default function CheckoutPage() {
+export default async function CheckoutPage({ searchParams }: {
+  searchParams: Promise<{ quantity?: string | string[] }>;
+}) {
+  const initialQuantity = parseQuantity((await searchParams).quantity);
+  const offer = storefrontLive ? await getStorefrontOffer().catch(() => null) : null;
+
   return <main className="checkout-page">
-    <header className="checkout-top"><Link href="/" className="wordmark">DR. ALTHEA</Link><span>Secure checkout</span><Link href="/" className="checkout-back">Back to the ritual</Link></header>
+    <header className="checkout-top"><Link href="/" className="wordmark">{seller.name}</Link><span>{storefrontLive ? "Checkout" : "Store preview"}</span><Link href="/" className="checkout-back">Back to store</Link></header>
     <div className="checkout-layout">
       <section className="checkout-main">
-        <p className="eyebrow">YOUR DAILY RITUAL</p><h1>Make room for<br /><em>skin comfort.</em></h1>
-        <p className="checkout-intro">A few details and your 345 Relief Cream will be on its way.</p>
-        <CheckoutForm />
+        <p className="eyebrow">{seller.name}</p><h1>{storefrontLive ? "Checkout" : "Checkout preview"}</h1>
+        <p className="checkout-intro">Sold and fulfilled by {seller.legalName || seller.name}, an independent retailer.</p>
+        {!storefrontLive ? <CheckoutPreview key={initialQuantity} initialQuantity={initialQuantity} /> : offer?.codEnabled
+          ? <CheckoutForm key={initialQuantity} offer={offer} initialQuantity={initialQuantity} />
+          : <p className="setup-note">Cash on delivery is currently unavailable. <Link className="text-link" href="/policies/contact">Contact the store</Link></p>}
+        <nav aria-label="Checkout policies" className="v2-order-policies">
+          {policyLinks.map(({ slug, label }) => <Link key={slug} className="text-link" href={`/policies/${slug}`}>{label}</Link>)}
+        </nav>
       </section>
       <aside className="checkout-summary">
-        <div className="summary-photo"><Image src="/images/pack.png" alt="Dr. Althea 345 Relief Cream 50 ml" fill sizes="(max-width: 850px) 100vw, 34vw" /></div>
-        <p className="summary-kicker">THE DAILY ESSENTIAL</p><h2>345 Relief Cream</h2><p className="summary-size">50 ml · Lightweight gel-cream</p>
-        <div className="summary-note">Order total and delivery details are confirmed securely at checkout.</div>
-        <Link href="/" className="text-link">Continue exploring</Link>
+        <div className="summary-photo"><Image src={stock.frontPhoto || previewPhoto} alt={`${PRODUCT_NAME} 50 ml`} fill sizes="(max-width: 850px) 100vw, 34vw" /></div>
+        <p className="summary-kicker">Dr. Althea</p><h2>345 Relief Cream</h2><p className="summary-size">50 ml · Lightweight gel cream</p>
+        <div className="summary-note">{stock.frontPhoto ? "Product pack" : "Reference image · Stock photos pending"}</div>
+        <Link href="/#product-details" className="text-link">Product details</Link>
       </aside>
     </div>
-    <footer className="checkout-footer"><span>DR. ALTHEA</span><span>Care, in balance.</span><Link href="/">Return to home</Link></footer>
+    <StoreFooter />
   </main>;
 }

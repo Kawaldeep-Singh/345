@@ -2,11 +2,21 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { faqs, ingredientGroups, keyIngredients } from "@/content/brand-data";
+import {
+  customerReviews,
+  dermatologists,
+  faqs,
+  ingredientGroups,
+  keyBenefits,
+  keyIngredients,
+  reviewSummary,
+  transformations,
+  ugcVideos,
+} from "@/content/brand-data";
 import { fulfilment, previewPricePaise, seller, stock } from "@/content/seller";
 import { formatMoney, PRODUCT_NAME, type StorefrontOffer } from "@/lib/store";
 import ProductPrice from "./product-price";
@@ -26,6 +36,31 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
   const subtotal = price === null ? null : price * quantity;
   const [solidNav, setSolidNav] = useState(false);
   const [activeGroup, setActiveGroup] = useState(0);
+  const [playingVideo, setPlayingVideo] = useState<string | null>(null);
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+
+  function toggleVideo(id: string) {
+    const target = videoRefs.current[id];
+    if (!target) return;
+
+    Object.entries(videoRefs.current).forEach(([key, el]) => {
+      if (key !== id && el && !el.paused) {
+        el.pause();
+      }
+    });
+
+    if (target.paused) {
+      target.muted = false;
+      void target.play().catch(() => {
+        target.muted = true;
+        void target.play().catch(() => undefined);
+      });
+      setPlayingVideo(id);
+    } else {
+      target.pause();
+      setPlayingVideo(null);
+    }
+  }
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -74,6 +109,8 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
       <Link className="wordmark" href="/" aria-label={`${seller.name} home`}>{seller.name}</Link>
       <nav className="desktop-nav" aria-label="Main navigation">
         <a href="#product-details">Product</a>
+        <a href="#videos">Videos</a>
+        <a href="#reviews">Reviews</a>
         <a href="#ingredients">Ingredients</a>
         <a href="#ritual">Routine</a>
         <a href="#faq">FAQ</a>
@@ -90,13 +127,20 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         <div className="hero-copy">
           <div className="v2-product-heading">
             <p className="eyebrow">Dr. Althea &middot; 50 ml</p>
+            <a href="#reviews" className="v2-rating-pill" aria-label={`Rated ${reviewSummary.average} out of 5 across ${reviewSummary.totalCount} reviews`}>
+              <span aria-hidden="true">★★★★★</span>
+              <strong>{reviewSummary.average}</strong>
+              <span>({reviewSummary.totalCount} reviews)</span>
+            </a>
             {preview && <span className="v2-preview-label">Store preview</span>}
           </div>
           <h1 id="hero-title">345 <em>Relief</em><br />Cream</h1>
-          <p className="hero-subtitle">Daily moisture, with a light and comfortable finish.</p>
+          <p className="hero-subtitle">Barrier-repair daily gel-cream with 12 targeted actives for calm, hydrated, even-toned glass skin.</p>
           <ul className="v2-product-highlights">
-            <li>Lightweight gel-cream texture</li>
-            <li>Niacinamide, panthenol & ceramide NP</li>
+            <li>Fades dark spots &amp; post-acne marks</li>
+            <li>Repairs &amp; shields sensitive skin barrier</li>
+            <li>Niacinamide, panthenol &amp; ceramide NP</li>
+            <li>Lightweight, vegan &amp; fragrance-free texture</li>
           </ul>
           <ProductPrice price={price} compareAt={compareAt} preview={preview} />
           <div className="v2-purchase-row">
@@ -130,6 +174,130 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         </div>
       </section>
 
+      <section className="v2-videos-section section-pad" id="videos" aria-labelledby="videos-title">
+        <div className="v2-section-head reveal">
+          <div>
+            <p className="eyebrow">Real routines &amp; texture</p>
+            <h2 id="videos-title">What people<br /><em>are saying.</em></h2>
+          </div>
+          <p className="v2-section-lead">Watch real customer clips showing texture, absorption, and daily barrier care.</p>
+        </div>
+        <div className="v2-video-grid">
+          {ugcVideos.map((item) => {
+            const isPlaying = playingVideo === item.id;
+            return (
+              <article className="v2-video-card reveal" key={item.id}>
+                <div className="v2-video-frame">
+                  <video
+                    ref={(el) => { videoRefs.current[item.id] = el; }}
+                    src={item.src}
+                    poster={item.poster}
+                    playsInline
+                    preload="metadata"
+                    controls={isPlaying}
+                    onEnded={() => setPlayingVideo((current) => (current === item.id ? null : current))}
+                    onPause={() => setPlayingVideo((current) => (current === item.id ? null : current))}
+                  />
+                  {!isPlaying && (
+                    <button
+                      type="button"
+                      className="v2-video-play"
+                      aria-label={`Play video: ${item.title}`}
+                      onClick={() => toggleVideo(item.id)}
+                    >
+                      <span aria-hidden="true">▶</span>
+                    </button>
+                  )}
+                </div>
+                <div className="v2-video-caption">
+                  <h3>{item.title}</h3>
+                  <p>{item.subtitle}</p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="v2-reviews-section section-pad" id="reviews" aria-labelledby="reviews-title">
+        <div className="v2-section-head reveal">
+          <div>
+            <p className="eyebrow">Visible results &amp; feedback</p>
+            <h2 id="reviews-title">Customer stories<br /><em>&amp; results.</em></h2>
+          </div>
+          <div className="v2-rating-summary">
+            <strong>{reviewSummary.average}<span>/5</span></strong>
+            <div>
+              <span className="v2-stars" aria-label="4.9 out of 5 stars">★★★★★</span>
+              <p>{reviewSummary.totalCount} reviews · {reviewSummary.recommendPercent} recommend</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="v2-transformations-grid">
+          {transformations.map((story) => (
+            <article className="v2-transformation-card reveal" key={story.name}>
+              <div className="v2-before-after">
+                <figure>
+                  <Image src={story.before} alt={`${story.name} before using 345 Relief Cream`} fill sizes="(max-width: 850px) 45vw, 220px" />
+                </figure>
+                <figure>
+                  <Image src={story.after} alt={`${story.name} after using 345 Relief Cream`} fill sizes="(max-width: 850px) 45vw, 220px" />
+                </figure>
+              </div>
+              <div className="v2-transformation-body">
+                <span className="v2-concern-tag">{story.concern}</span>
+                <p className="v2-quote">&ldquo;{story.quote}&rdquo;</p>
+                <p className="v2-reviewer">{story.name}, {story.age} <span>· Verified buyer</span></p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="v2-written-reviews">
+          {customerReviews.map((review, index) => (
+            <article className={`v2-review-card reveal ${index < 2 ? "is-featured" : ""}`} key={review.author}>
+              <div className="v2-review-meta">
+                <span className="v2-stars" aria-label="5 out of 5 stars">★★★★★</span>
+                <span className="v2-verified-pill">{review.badge}</span>
+              </div>
+              <h3>{review.title}</h3>
+              <p>{review.body}</p>
+              <div className="v2-review-author">
+                <span className="v2-avatar" aria-hidden="true">{review.initials}</span>
+                <div>
+                  <strong>{review.author}</strong>
+                  <span>Recommends this product</span>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="v2-derm-block">
+          <div className="v2-derm-header reveal">
+            <p className="eyebrow">Clinical perspective</p>
+            <h3>Recommended by dermatologists</h3>
+          </div>
+          <div className="v2-derm-grid">
+            {dermatologists.map((doc) => (
+              <article className="v2-derm-card reveal" key={doc.name}>
+                <div className="v2-derm-person">
+                  <div className="v2-derm-photo">
+                    <Image src={doc.image} alt={doc.name} fill sizes="64px" />
+                  </div>
+                  <div>
+                    <strong>{doc.name}</strong>
+                    <span>{doc.role} · Verified</span>
+                  </div>
+                </div>
+                <p>&ldquo;{doc.quote}&rdquo;</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="v2-details section-pad" id="product-details" aria-labelledby="product-details-title">
         <div className="reveal">
           <p className="eyebrow">Product details</p>
@@ -156,13 +324,25 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
       </section>
 
       <section className="intro section-pad">
-        <div className="intro-content reveal"><p className="eyebrow">A thoughtful balance</p><h2>Three ways to care.<br /><em>One quiet ritual.</em></h2><p>345 brings together ingredient groupings for blemish relief, nourishment and soothing care in a lightweight daily moisturiser.</p></div>
+        <div className="intro-content reveal">
+          <p className="eyebrow">A thoughtful balance</p>
+          <h2>Three ways to care.<br /><em>One quiet ritual.</em></h2>
+          <p>345 brings together ingredient groupings for blemish relief, nourishment and soothing care in a lightweight daily moisturiser.</p>
+          <div className="v2-benefits-mini">
+            {keyBenefits.map((benefit) => (
+              <div key={benefit.title}>
+                <strong>{benefit.title}</strong>
+                <span>{benefit.detail}</span>
+              </div>
+            ))}
+          </div>
+        </div>
         <div className="intro-visual photo-reveal">
           <p className="section-label">THE 3 · 4 · 5 CONCEPT</p>
           <Image
             className="intro-photo"
-            src={stock.backPhoto || stock.frontPhoto || "/images/intro-cream-still-life.webp"}
-            alt={stock.backPhoto ? `Back label of ${PRODUCT_NAME}` : `${PRODUCT_NAME} product image`}
+            src={stock.backPhoto || stock.frontPhoto || "/images/testimonials/benefits-showcase.png"}
+            alt={stock.backPhoto ? `Back label of ${PRODUCT_NAME}` : `${PRODUCT_NAME} cream texture on fingertip`}
             width={1086}
             height={1448}
             style={{ height: "auto", objectFit: "contain" }}
@@ -207,8 +387,24 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
       </section>
 
       <section className="skin-section section-pad">
-        <figure className="skin-art photo-reveal"><Image className="parallax-photo" src="/images/ritual-portrait.webp" alt="Woman gently applying moisturiser to her cheek during a skincare ritual" fill sizes="(max-width: 850px) 100vw, 44vw" loading="lazy" /><figcaption>A moment for skin</figcaption></figure>
-        <div className="skin-copy reveal"><div className="section-label">MADE FOR YOUR ROUTINE</div><h2>For the days<br /><em>skin needs ease.</em></h2><p>Use it after cleansing as your moisturising step. Follow the directions on your pack.</p><a className="text-link" href="#ritual">Explore the ritual</a></div>
+        <figure className="skin-art v2-howto-video photo-reveal">
+          <video
+            src="/videos/how-to-use.mp4"
+            autoPlay
+            loop
+            muted
+            playsInline
+            controls
+            aria-label="How to apply Dr. Althea 345 Relief Cream"
+          />
+          <figcaption>How to apply · AM &amp; PM</figcaption>
+        </figure>
+        <div className="skin-copy reveal">
+          <div className="section-label">HOW TO USE</div>
+          <h2>For the days<br /><em>skin needs ease.</em></h2>
+          <p>Cleanse thoroughly, layer your lightweight toner or serum, and seal your routine with an even layer of 345 Relief Cream morning and night.</p>
+          <a className="text-link" href="#ritual">Explore the ritual</a>
+        </div>
       </section>
 
       <section className="faq-section section-pad" id="faq">

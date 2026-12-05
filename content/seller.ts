@@ -28,7 +28,7 @@ export const fulfilment = {
   refundTiming: "",
 };
 
-export const previewPhoto = "/images/pack.png";
+export const previewPhoto = "/images/gallery/slide-1.jpg";
 export const previewPricePaise = 169900;
 
 export const policyLinks = [

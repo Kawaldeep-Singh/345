@@ -29,9 +29,9 @@ export default function SiteExperience() {
     if (reduced) return () => window.removeEventListener("scroll", onScroll);
 
     gsap.registerPlugin(ScrollTrigger);
-    const lenis = new Lenis({ duration: 1.15, smoothWheel: true, wheelMultiplier: 0.85 });
+    const lenis = new Lenis({ duration: 1.15, smoothWheel: true, wheelMultiplier: 0.85, anchors: { duration: 1.15 } });
     let frame = 0;
-    const tick = (time: number) => { lenis.raf(time * 1000); frame = requestAnimationFrame(tick); };
+    const tick = (time: number) => { lenis.raf(time); frame = requestAnimationFrame(tick); };
     frame = requestAnimationFrame(tick);
     lenis.on("scroll", () => ScrollTrigger.update());
 

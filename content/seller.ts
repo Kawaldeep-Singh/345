@@ -1,12 +1,12 @@
 export const seller = {
   name: "Stillroom Skincare",
-  legalName: "",
+  legalName: "Stillroom Skincare",
   businessAddress: "",
-  supportEmail: "",
-  supportPhone: "",
+  supportEmail: "kawaldeep8395@gmail.com",
+  supportPhone: "+91 7827608395",
   grievanceName: "",
-  grievanceEmail: "",
-  grievancePhone: "",
+  grievanceEmail: "kabumehra92@gmail.com",
+  grievancePhone: "+91 7827608395",
 };
 
 export const stock = {
@@ -24,7 +24,7 @@ export const fulfilment = {
   deliveryAreas: "",
   deliveryEstimate: "",
   returnTerms: "",
-  returnInstructions: "",
+  returnInstructions: "To request a return, email customer support with your order reference and a brief description of the issue. For damaged or incorrect items, include photos of the item and packaging if available. Keep the packaging while we review your request.",
   refundTiming: "",
 };
 

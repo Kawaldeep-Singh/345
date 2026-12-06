@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { policyLinks, previewPhoto, seller, stock } from "@/content/seller";
+import { policyLinks, previewPhoto, previewPricePaise, seller, stock } from "@/content/seller";
 import { PRODUCT_NAME } from "@/lib/store";
 import { parseQuantity } from "@/lib/quantity";
 import { getStorefrontOffer, storefrontLive } from "@/lib/storefront";
@@ -15,7 +15,7 @@ export default async function CheckoutPage({ searchParams }: {
   searchParams: Promise<{ quantity?: string | string[] }>;
 }) {
   const initialQuantity = parseQuantity((await searchParams).quantity);
-  const offer = storefrontLive ? await getStorefrontOffer().catch(() => null) : null;
+  const offer = await getStorefrontOffer().catch(() => null);
 
   return <main className="checkout-page">
     <header className="checkout-top"><Link href="/" className="wordmark">{seller.name}</Link><span>{storefrontLive ? "Checkout" : "Store preview"}</span><Link href="/" className="checkout-back">Back to store</Link></header>
@@ -23,7 +23,7 @@ export default async function CheckoutPage({ searchParams }: {
       <section className="checkout-main">
         <p className="eyebrow">{seller.name}</p><h1>{storefrontLive ? "Checkout" : "Checkout preview"}</h1>
         <p className="checkout-intro">Sold and fulfilled by {seller.legalName || seller.name}, an independent retailer.</p>
-        {!storefrontLive ? <CheckoutPreview key={initialQuantity} initialQuantity={initialQuantity} /> : offer?.razorpayEnabled
+        {!storefrontLive ? <CheckoutPreview key={initialQuantity} initialQuantity={initialQuantity} unitPricePaise={offer?.unitPricePaise ?? previewPricePaise} /> : offer?.razorpayEnabled
           ? <CheckoutForm key={initialQuantity} offer={offer} initialQuantity={initialQuantity} />
           : <p className="setup-note">Razorpay checkout is being configured. <Link className="text-link" href="/policies/contact">Contact the store</Link></p>}
         <nav aria-label="Checkout policies" className="v2-order-policies">

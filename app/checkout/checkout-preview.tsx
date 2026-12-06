@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { previewPricePaise } from "@/content/seller";
 import { formatMoney } from "@/lib/store";
 
-export default function CheckoutPreview({ initialQuantity }: { initialQuantity: number }) {
+export default function CheckoutPreview({ initialQuantity, unitPricePaise }: { initialQuantity: number; unitPricePaise: number }) {
   const [quantity, setQuantity] = useState(initialQuantity);
 
   return (
@@ -19,9 +18,9 @@ export default function CheckoutPreview({ initialQuantity }: { initialQuantity: 
           </label>
         </div>
         <div className="price-breakdown" aria-live="polite">
-          <div><span>Preview price per tube</span><strong>{formatMoney(previewPricePaise)}</strong></div>
+          <div><span>Preview price per tube</span><strong>{formatMoney(unitPricePaise)}</strong></div>
           <div><span>Shipping</span><span>Pending confirmation</span></div>
-          <div className="price-grand-total"><span>Subtotal · {quantity} × {formatMoney(previewPricePaise)}</span><strong>{formatMoney(previewPricePaise * quantity)}</strong></div>
+          <div className="price-grand-total"><span>Subtotal · {quantity} × {formatMoney(unitPricePaise)}</span><strong>{formatMoney(unitPricePaise * quantity)}</strong></div>
         </div>
         <div className="payment-choice"><div><strong>Razorpay online checkout</strong><p>UPI, cards and other enabled payment methods.</p></div><span className="payment-badge">ONLINE</span></div>
       </div>

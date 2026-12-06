@@ -29,8 +29,8 @@ type SiteExperienceProps = {
 };
 
 export default function SiteExperience({ offer, preview }: SiteExperienceProps) {
-  const price = preview ? previewPricePaise : offer?.unitPricePaise ?? null;
-  const compareAt = offer?.compareAtPaise ?? null;
+  const price = offer?.unitPricePaise ?? (preview ? previewPricePaise : null);
+  const compareAt = preview ? null : offer?.compareAtPaise ?? null;
   const checkoutLabel = preview ? "Preview checkout" : "Buy now";
   const [quantity, setQuantity] = useState(1);
   const checkoutHref = `/checkout?quantity=${quantity}`;

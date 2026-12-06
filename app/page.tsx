@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const offer = storefrontLive ? await getStorefrontOffer().catch(() => null) : null;
+  const offer = await getStorefrontOffer().catch(() => null);
   const unitPricePaise = offer?.unitPricePaise ?? null;
   const product = {
     "@context": "https://schema.org",

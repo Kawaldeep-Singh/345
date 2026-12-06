@@ -6,10 +6,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const headers = { "Cache-Control": "no-store" };
   try {
-    const offer = storefrontLive ? await getStorefrontOffer() : toStorefrontOffer(DEFAULT_STORE_CONFIG);
-    return NextResponse.json(offer, { headers: { "Cache-Control": "no-store" } });
+    const offer = await getStorefrontOffer();
+    return NextResponse.json(offer, { headers });
   } catch {
-    return NextResponse.json({ error: "Store setup is not complete. Please try again later." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    if (!storefrontLive) return NextResponse.json(toStorefrontOffer(DEFAULT_STORE_CONFIG), { headers });
+    return NextResponse.json({ error: "Store setup is not complete. Please try again later." }, { status: 503, headers });
   }
 }

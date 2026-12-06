@@ -23,9 +23,9 @@ export default async function CheckoutPage({ searchParams }: {
       <section className="checkout-main">
         <p className="eyebrow">{seller.name}</p><h1>{storefrontLive ? "Checkout" : "Checkout preview"}</h1>
         <p className="checkout-intro">Sold and fulfilled by {seller.legalName || seller.name}, an independent retailer.</p>
-        {!storefrontLive ? <CheckoutPreview key={initialQuantity} initialQuantity={initialQuantity} /> : offer?.codEnabled
+        {!storefrontLive ? <CheckoutPreview key={initialQuantity} initialQuantity={initialQuantity} /> : offer?.razorpayEnabled
           ? <CheckoutForm key={initialQuantity} offer={offer} initialQuantity={initialQuantity} />
-          : <p className="setup-note">Cash on delivery is currently unavailable. <Link className="text-link" href="/policies/contact">Contact the store</Link></p>}
+          : <p className="setup-note">Razorpay checkout is being configured. <Link className="text-link" href="/policies/contact">Contact the store</Link></p>}
         <nav aria-label="Checkout policies" className="v2-order-policies">
           {policyLinks.map(({ slug, label }) => <Link key={slug} className="text-link" href={`/policies/${slug}`}>{label}</Link>)}
         </nav>

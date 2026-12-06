@@ -9,7 +9,7 @@ import StoreFooter from "./store-footer";
 export const dynamic = "force-dynamic";
 
 const productTitle = `${PRODUCT_NAME} 50 ml | ${seller.name}`;
-const description = `Explore Dr. Althea 345 Relief Cream 50 ml at ${seller.name}, an independent skincare retailer. See product details and cash on delivery information.`;
+const description = `Explore Dr. Althea 345 Relief Cream 50 ml at ${seller.name}, an independent skincare retailer. See product details and secure online checkout.`;
 const shareImage = {
   url: "/share-card",
   width: 1200,
@@ -52,7 +52,7 @@ export default async function Home() {
     brand: { "@type": "Brand", name: "Dr. Althea" },
     image: [stock.frontPhoto || previewPhoto, stock.backPhoto].filter(Boolean).map(path => new URL(path, siteUrl).href),
     description,
-    ...(unitPricePaise !== null && offer?.codEnabled && {
+    ...(unitPricePaise !== null && offer?.razorpayEnabled && {
       offers: {
         "@type": "Offer",
         url: siteUrl.href,

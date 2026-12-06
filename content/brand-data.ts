@@ -158,4 +158,5 @@ export const faqs = [
   { q: "Does it work for hyperpigmentation and post-acne marks?", a: "Yes. It pairs Niacinamide and Resveratrol with soothing plant extracts to help fade uneven tone and post-blemish marks gently." },
   { q: "Is it non-comedogenic and free from artificial fragrance?", a: "Yes. The formula is breathable, fast-absorbing, vegan, and formulated without artificial fragrances, parabens, or harsh colorants." },
   { q: "How soon will I notice results?", a: "Hydration and soothing comfort feel immediate, while smoother skin texture and calmer tone typically build over 2 to 6 weeks of consistent daily use." },
+  { q: "Where can I find delivery and return details?", a: "See the delivery and returns links on this page for the seller's current information. Availability and delivery estimates are confirmed at checkout." },
 ];

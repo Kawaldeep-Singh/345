@@ -21,6 +21,7 @@ import { fulfilment, previewPricePaise, seller, stock } from "@/content/seller";
 import { formatMoney, PRODUCT_NAME, type StorefrontOffer } from "@/lib/store";
 import ProductPrice from "./product-price";
 import ProductGallery from "./product-gallery";
+import HeroActivity from "./hero-activity";
 
 type SiteExperienceProps = {
   offer: StorefrontOffer | null;
@@ -134,7 +135,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
             </a>
             {preview && <span className="v2-preview-label">Store preview</span>}
           </div>
-          <h1 id="hero-title">345 <em>Relief</em><br />Cream</h1>
+          <h1 id="hero-title">345 <em>Relief</em> Cream</h1>
           <p className="hero-subtitle">Barrier-repair daily gel-cream with 12 targeted actives for calm, hydrated, even-toned glass skin.</p>
           <ul className="v2-product-highlights">
             <li>Fades dark spots &amp; post-acne marks</li>
@@ -162,7 +163,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
           </Link>
           <p className="v2-seller-line">Sold and fulfilled by <strong>{seller.name}</strong>, an independent retailer.</p>
           <div className="v2-buying-details">
-            <div><span>Payment</span><strong>{preview ? "COD planned at launch" : offer?.codEnabled ? "Cash on delivery" : "Currently unavailable"}</strong></div>
+            <div><span>Payment</span><strong>{preview ? "Razorpay online checkout" : offer?.razorpayEnabled ? "Secure online checkout" : "Currently unavailable"}</strong></div>
             <div><span>Shipping</span><strong>{preview || offer?.shippingPaise == null ? "To be confirmed" : offer.shippingPaise === 0 ? "Free" : formatMoney(offer.shippingPaise)}</strong></div>
             {fulfilment.deliveryEstimate && <div><span>Delivery estimate</span><strong>{fulfilment.deliveryEstimate}</strong></div>}
           </div>
@@ -172,6 +173,16 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
             <Link href="/policies/contact">Ask a question</Link>
           </div>
         </div>
+        <HeroActivity preview={preview} />
+      </section>
+
+      <section className="faq-section section-pad v2-early-faq" id="faq">
+        <div className="faq-heading reveal">
+          <div className="section-label">A FEW NOTES</div>
+          <h2>Good to<br /><em>know.</em></h2>
+          <p>Clear answers for adding 345 Relief Cream to your routine.</p>
+        </div>
+        <div className="faq-list">{faqs.map((item) => <details className="faq-item" key={item.q}><summary>{item.q}<span aria-hidden="true" /></summary><p>{item.a}</p></details>)}</div>
       </section>
 
       <section className="v2-videos-section section-pad" id="videos" aria-labelledby="videos-title">
@@ -407,12 +418,6 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         </div>
       </section>
 
-      <section className="faq-section section-pad" id="faq">
-        <div className="faq-heading reveal"><div className="section-label">A FEW NOTES</div><h2>Good to<br /><em>know.</em></h2></div>
-        <div className="faq-list">{faqs.map((item) => <details className="faq-item" key={item.q}><summary>{item.q}<span aria-hidden="true" /></summary><p>{item.a}</p></details>)}</div>
-      </section>
-
-
       <section className="final-cta" id="buy-options">
         <div className="cta-copy reveal">
           <h2>Add 345 to<br /><em>your routine.</em></h2>
@@ -421,7 +426,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         <div className="cta-actions reveal">
           <ProductPrice price={price} compareAt={compareAt} preview={preview} />
           <Link className="retailer-button" href={checkoutHref}>{checkoutLabel} <span aria-hidden="true">&#8599;</span></Link>
-          <p className="cta-footnote">{offer?.codEnabled ? "Cash on delivery" : `Sold by ${seller.name}`}</p>
+          <p className="cta-footnote">{offer?.razorpayEnabled ? "Secure online checkout" : `Sold by ${seller.name}`}</p>
         </div>
       </section>
     </main>

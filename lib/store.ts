@@ -12,7 +12,7 @@ export type StoreConfig = {
   compareAtPaise: number | null;
   shippingPaise: number;
   currency: "INR";
-  codEnabled: boolean;
+  razorpayEnabled: boolean;
   updatedAt?: Date | string;
 };
 
@@ -20,7 +20,7 @@ export type StorefrontOffer = {
   unitPricePaise: number | null;
   compareAtPaise: number | null;
   shippingPaise: number | null;
-  codEnabled: boolean;
+  razorpayEnabled: boolean;
   currency: "INR";
 };
 
@@ -36,7 +36,10 @@ export type OrderRecord = {
   shippingPaise: number;
   totalPaise: number;
   currency: "INR";
-  paymentMethod: "cod";
+  paymentMethod: "cod" | "razorpay";
+  paymentStatus?: "pending" | "paid" | "failed";
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
   status: OrderStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -49,7 +52,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   compareAtPaise: null,
   shippingPaise: 0,
   currency: "INR",
-  codEnabled: false,
+  razorpayEnabled: false,
 };
 
 export function formatMoney(paise: number, currency = "INR") {

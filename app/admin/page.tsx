@@ -11,5 +11,6 @@ export const metadata: Metadata = { title: `Store admin | ${seller.name}`, robot
 export default async function AdminPage() {
   const cookieStore = await cookies();
   if (!isAdminSession(cookieStore.get(ADMIN_COOKIE)?.value)) redirect("/admin/login");
-  return <AdminDashboard live={storefrontLive} pendingDetails={missingLaunchDetails} verifiedMrp={stock.mrpPaise} />;
+  const razorpayConfigured = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET);
+  return <AdminDashboard live={storefrontLive} pendingDetails={missingLaunchDetails} verifiedMrp={stock.mrpPaise} razorpayConfigured={razorpayConfigured} />;
 }

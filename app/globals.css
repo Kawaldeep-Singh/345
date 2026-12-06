@@ -200,7 +200,7 @@ a.retailer-button:hover{background:var(--cream);color:var(--forest)}
 .payment-choice p{font-size:.75rem;color:#697164;margin:.2rem 0 0}
 .payment-badge{margin-left:auto;font-size:.68rem;letter-spacing:.09em;color:var(--forest)}
 .consent-check{display:flex;align-items:flex-start;gap:.7rem;font-size:.76rem;color:#586052;line-height:1.6;margin:1.2rem 0 1.5rem}
-.consent-check input,.cod-toggle input{accent-color:var(--forest);width:16px;height:16px;flex:0 0 16px;margin:.12rem 0 0}
+.consent-check input{accent-color:var(--forest);width:16px;height:16px;flex:0 0 16px;margin:.12rem 0 0}
 .checkout-honeypot{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .form-alert,.setup-note{padding:.8rem 1rem;border-left:2px solid #9d5c48;background:#f4e9e4;color:#683f32;font-size:.82rem;line-height:1.5}
 .setup-note{border-color:#9a8357;background:#f3eee3;color:#62573c}
@@ -246,10 +246,6 @@ a.retailer-button:hover{background:var(--cream);color:var(--forest)}
 .settings-form{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr auto;align-items:end;gap:1rem}
 .settings-form>label>span{font-size:.65rem;color:#70796b}
 .settings-form input:not([type=checkbox]){margin-top:.2rem}
-.cod-toggle{display:flex!important;flex-direction:row!important;align-items:center;gap:.65rem!important;min-height:50px}
-.cod-toggle>span{display:grid;gap:.2rem}
-.cod-toggle strong{font-weight:500;font-size:.78rem}
-.cod-toggle small{font-size:.68rem;color:#737b6c;line-height:1.4}
 .settings-form .button{white-space:nowrap;cursor:pointer}
 .admin-notice{max-width:1400px;margin:0 auto 1rem;padding:.75rem 1rem;background:#e7eee1;color:#30442e;font-size:.82rem}
 .admin-alert{max-width:1400px;margin:0 auto 1rem}

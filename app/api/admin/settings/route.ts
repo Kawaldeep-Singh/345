@@ -21,12 +21,12 @@ export async function PUT(request: NextRequest) {
   if (!isAdminRequest(request)) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   try {
-    const { priceRupees, compareAtRupees, shippingRupees, codEnabled } = await request.json();
+    const { priceRupees, compareAtRupees, shippingRupees, razorpayEnabled } = await request.json();
     const price = Math.round(Number(priceRupees) * 100);
     const hasCompareAt = compareAtRupees !== undefined && compareAtRupees !== null && String(compareAtRupees).trim() !== "";
     const compareAt = hasCompareAt ? Math.round(Number(compareAtRupees) * 100) : null;
     const shipping = Math.round(Number(shippingRupees) * 100);
-    if (!Number.isSafeInteger(price) || price < 1 || price > 100000000 || !Number.isSafeInteger(shipping) || shipping < 0 || shipping > 10000000 || typeof codEnabled !== "boolean") {
+    if (!Number.isSafeInteger(price) || price < 1 || price > 100000000 || !Number.isSafeInteger(shipping) || shipping < 0 || shipping > 10000000 || typeof razorpayEnabled !== "boolean") {
       return NextResponse.json({ error: "Enter a valid selling price and shipping fee." }, { status: 400 });
     }
     if (stock.mrpPaise !== null && price > stock.mrpPaise) {
@@ -35,7 +35,7 @@ export async function PUT(request: NextRequest) {
     if (compareAt !== null && (compareAt !== stock.mrpPaise || compareAt <= price)) {
       return NextResponse.json({ error: "To show a discount, enter the verified pack MRP above the selling price. Otherwise, leave MRP blank." }, { status: 400 });
     }
-    const config: StoreConfig = { ...DEFAULT_STORE_CONFIG, unitPricePaise: price, compareAtPaise: compareAt, shippingPaise: shipping, codEnabled, updatedAt: new Date() };
+    const config: StoreConfig = { ...DEFAULT_STORE_CONFIG, unitPricePaise: price, compareAtPaise: compareAt, shippingPaise: shipping, razorpayEnabled, updatedAt: new Date() };
     const db = await getDatabase();
     await db.collection<StoreConfig>("settings").replaceOne({ _id: STORE_CONFIG_ID }, config, { upsert: true });
     return NextResponse.json(config, { headers: { "Cache-Control": "no-store" } });

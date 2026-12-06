@@ -12,26 +12,30 @@ if (stock.mrpPaise === null || !Number.isSafeInteger(stock.mrpPaise) || stock.mr
   missingLaunchDetails.push("stock.mrpPaise");
 }
 
-export const storefrontLive = process.env.STOREFRONT_LIVE === "true" &&
+const localRazorpayTest = process.env.NODE_ENV !== "production" &&
+  process.env.RAZORPAY_LOCAL_TEST === "true" &&
+  Boolean(process.env.RAZORPAY_KEY_ID?.startsWith("rzp_test_"));
+
+export const storefrontLive = localRazorpayTest || (process.env.STOREFRONT_LIVE === "true" &&
   (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production") &&
-  missingLaunchDetails.length === 0;
+  missingLaunchDetails.length === 0);
 
 export function toStorefrontOffer(settings: StoreConfig): StorefrontOffer {
-  const price = settings.unitPricePaise;
+  const price = localRazorpayTest ? 100 : settings.unitPricePaise;
   const mrp = stock.mrpPaise;
-  const unitPricePaise = price !== null && Number.isSafeInteger(price) && price > 0 && (mrp === null || price <= mrp)
+  const unitPricePaise = price !== null && Number.isSafeInteger(price) && price > 0 && (localRazorpayTest || mrp === null || price <= mrp)
     ? price
     : null;
-  const shippingPaise = Number.isSafeInteger(settings.shippingPaise) && settings.shippingPaise >= 0
+  const shippingPaise = localRazorpayTest ? 0 : Number.isSafeInteger(settings.shippingPaise) && settings.shippingPaise >= 0
     ? settings.shippingPaise
     : null;
-  const compareAtPaise = unitPricePaise !== null && mrp !== null && settings.compareAtPaise === mrp && mrp > unitPricePaise ? mrp : null;
+  const compareAtPaise = !localRazorpayTest && unitPricePaise !== null && mrp !== null && settings.compareAtPaise === mrp && mrp > unitPricePaise ? mrp : null;
 
   return {
     unitPricePaise,
     compareAtPaise,
     shippingPaise,
-    codEnabled: storefrontLive && settings.codEnabled && unitPricePaise !== null && shippingPaise !== null,
+    razorpayEnabled: storefrontLive && (localRazorpayTest || settings.razorpayEnabled) && Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET) && unitPricePaise !== null && shippingPaise !== null,
     currency: settings.currency,
   };
 }

@@ -8,7 +8,7 @@ const policies = {
   shipping: [
     ["Delivery area", fulfilment.deliveryAreas || "Delivery coverage is being confirmed."],
     ["Delivery estimate", fulfilment.deliveryEstimate || "Delivery timings are being confirmed."],
-    ["Shipping and payment", "Checkout shows the shipping charge and total amount payable before you submit an order. Cash on delivery is the payment method when checkout is open."],
+    ["Shipping and payment", "Checkout shows the shipping charge and total before you pay through Razorpay. Orders move to fulfilment after payment is verified."],
   ],
   returns: [
     ["Returns and exchanges", fulfilment.returnTerms || "Return eligibility, the return window and any return shipping charges are being confirmed."],
@@ -19,7 +19,7 @@ const policies = {
   privacy: [
     ["Information you provide", "When you order, we collect your name, contact details, delivery address, order quantity and any delivery note you provide. Preview checkout calculates a sample total and does not collect these details."],
     ["How we use it", "We use order details to process and deliver orders, contact you about fulfilment, answer support requests and maintain transaction records."],
-    ["Who receives it", "We use hosting and database services to run this storefront and may share the delivery information a courier needs to complete the order. Cash on delivery does not require card or UPI credentials on this site."],
+    ["Who receives it", "We use hosting, database and Razorpay payment services to run this storefront and may share the delivery information a courier needs to complete the order. Payment details are handled by Razorpay checkout."],
     ["Your information", "Use the Contact page for questions or requests about your personal information. Order information may be retained to resolve disputes, maintain records or meet applicable obligations."],
   ],
   terms: [

@@ -16,7 +16,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { status } = await request.json();
     if (!ORDER_STATUSES.includes(status)) return NextResponse.json({ error: "Invalid order status." }, { status: 400 });
     const db = await getDatabase();
-    const result = await db.collection<OrderRecord>("orders").updateOne({ _id: new ObjectId(id) }, { $set: { status, updatedAt: new Date() } });
+    const orders = db.collection<OrderRecord>("orders");
+    const existing = await orders.findOne({ _id: new ObjectId(id) });
+    if (!existing) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    if (existing.paymentMethod === "razorpay" && existing.paymentStatus !== "paid" && !["received", "cancelled"].includes(status)) {
+      return NextResponse.json({ error: "Only paid orders can move to fulfilment." }, { status: 409 });
+    }
+    const result = await orders.updateOne({ _id: new ObjectId(id), ...(existing.paymentMethod === "razorpay" && status !== "received" && status !== "cancelled" ? { paymentStatus: "paid" } : {}) }, { $set: { status, updatedAt: new Date() } });
     if (!result.matchedCount) return NextResponse.json({ error: "Order not found." }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch {

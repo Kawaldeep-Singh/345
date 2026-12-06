@@ -23,7 +23,7 @@ export default function CheckoutPreview({ initialQuantity }: { initialQuantity: 
           <div><span>Shipping</span><span>Pending confirmation</span></div>
           <div className="price-grand-total"><span>Subtotal · {quantity} × {formatMoney(previewPricePaise)}</span><strong>{formatMoney(previewPricePaise * quantity)}</strong></div>
         </div>
-        <div className="payment-choice"><div><strong>Cash on delivery</strong><p>Planned payment method for launch.</p></div><span className="payment-badge">COD</span></div>
+        <div className="payment-choice"><div><strong>Razorpay online checkout</strong><p>UPI, cards and other enabled payment methods.</p></div><span className="payment-badge">ONLINE</span></div>
       </div>
     </div>
   );

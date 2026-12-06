@@ -63,7 +63,26 @@ export async function POST(request: Request) {
     await db.collection<OrderRecord>("orders").insertOne(order);
     return NextResponse.json({ orderNumber, keyId, razorpayOrderId: gatewayOrder.id, amount: totalPaise, currency: "INR", name: customer.name, email: customer.email, phone: customer.phone }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    const missingConfig = error instanceof Error && error.message === "Razorpay is not configured.";
-    return NextResponse.json({ error: missingConfig ? "Razorpay keys are missing from the server environment." : "We could not start Razorpay checkout. Please try again." }, { status: missingConfig ? 503 : 502 });
+    console.error("POST /api/orders failed:", error);
+    const message = error instanceof Error ? error.message : "";
+    if (message === "Razorpay is not configured." || message === "Invalid RAZORPAY_KEY_ID format.") {
+      return NextResponse.json(
+        { error: message === "Razorpay is not configured." ? "Razorpay keys are missing from the server environment." : "Razorpay Key ID is invalid on the server." },
+        { status: 503 },
+      );
+    }
+    if (message.startsWith("Razorpay HTTP 401:")) {
+      return NextResponse.json(
+        { error: "Razorpay authentication failed. Verify Key ID and Key Secret on the server and redeploy." },
+        { status: 502 },
+      );
+    }
+    if (message.startsWith("Razorpay HTTP ")) {
+      return NextResponse.json(
+        { error: "Razorpay rejected the order request. Please try again." },
+        { status: 502 },
+      );
+    }
+    return NextResponse.json({ error: "We could not start Razorpay checkout. Please try again." }, { status: 502 });
   }
 }

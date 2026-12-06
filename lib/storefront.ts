@@ -16,9 +16,9 @@ const localRazorpayTest = process.env.NODE_ENV !== "production" &&
   process.env.RAZORPAY_LOCAL_TEST === "true" &&
   Boolean(process.env.RAZORPAY_KEY_ID?.startsWith("rzp_test_"));
 
-export const storefrontLive = localRazorpayTest || (process.env.STOREFRONT_LIVE === "true" &&
-  (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production") &&
-  missingLaunchDetails.length === 0);
+// Profile completeness is shown in admin; the explicit deployment flag controls checkout.
+export const storefrontLive = localRazorpayTest || (process.env.STOREFRONT_LIVE?.trim() === "true" &&
+  (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production"));
 
 export function toStorefrontOffer(settings: StoreConfig): StorefrontOffer {
   const price = localRazorpayTest ? 100 : settings.unitPricePaise;

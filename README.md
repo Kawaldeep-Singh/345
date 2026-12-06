@@ -19,7 +19,7 @@ Open `http://127.0.0.1:3001`. The storefront, five policy pages, share card and 
 4. Deploy using a Next.js host with Node.js 20.19 or newer. Set the final HTTPS origin in `NEXT_PUBLIC_SITE_URL` before building. Configure V2's own MongoDB database and the admin email, password and session secret using [.env.example](.env.example). Use the hosting environment settings for secrets.
 5. Add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` to the server environment. Create a Razorpay webhook for `https://<your-domain>/api/payments/razorpay/webhook` and enable the `payment.captured` event. Use test-mode API keys for staging, keep both secrets server-side, and enable automatic payment capture in Razorpay.
 6. At `/admin/login`, configure the selling price and shipping fee, then enable Razorpay checkout. To publish a percentage discount, enter the verified pack MRP in the admin settings. Leave it blank to show the actual selling price and the pack's factual MRP without a discount badge.
-7. Set `STOREFRONT_LIVE=true` on the production deployment once details are approved. Missing profile data keeps the store in preview even if the flag is set. Test the payment success, failure and cancellation paths with Razorpay test keys before enabling public orders.
+7. Set `STOREFRONT_LIVE=true` on the production deployment to open checkout. Missing seller and stock information is listed in admin for completion; payment availability depends on this flag, the admin checkout switch, valid pricing and Razorpay credentials. Test the payment success, failure and cancellation paths with Razorpay test keys before enabling public orders.
 
 ## Useful routes
 

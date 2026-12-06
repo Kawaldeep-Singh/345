@@ -8,7 +8,7 @@ export default function CheckoutPreview({ initialQuantity, unitPricePaise }: { i
 
   return (
     <div className="v2-preview-checkout">
-      <p className="setup-note">This is a store preview. You can try the quantity selector. Orders will open once the seller and stock details are confirmed.</p>
+      <p className="setup-note">This is a store preview. You can try the quantity selector. Online ordering is currently closed.</p>
       <div className="checkout-form">
         <div className="form-grid">
           <label className="quantity-label full">Quantity

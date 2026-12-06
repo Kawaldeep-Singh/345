@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { seller } from "@/content/seller";
+import { seller, stock } from "@/content/seller";
 import { formatMoney, type StoreConfig } from "@/lib/store";
 
 type AdminOrder = { _id: string; orderNumber: string; customer: { name: string; email: string; phone: string }; address: { line1: string; line2: string; city: string; state: string; postalCode: string; country: string; note: string }; quantity: number; unitPricePaise: number; compareAtPaise: number; discountPaise: number; totalPaise: number; currency: string; paymentMethod: string; paymentStatus?: string; razorpayPaymentId?: string; status: string; createdAt: string };
@@ -76,7 +76,9 @@ export default function AdminDashboard({ live, pendingDetails, verifiedMrp, razo
         <div><p className="eyebrow">CHECKOUT SETUP</p><h2>Store settings</h2></div>
         <span className={`setup-pill ${checkoutActive ? "is-ready" : ""}`}>{checkoutActive ? "Checkout active" : live ? "Setup required" : "Store preview"}</span>
       </div>
-      {!live && <p className="setup-note">Orders are closed in preview. {pendingDetails.length > 0 ? `Complete the seller profile and stock details (${pendingDetails.length} fields remaining).` : "Enable the storefront after reviewing the final policies."}</p>}
+      {!live && <p className="setup-note">Orders are closed in preview. Set STOREFRONT_LIVE=true in the Production environment and redeploy to enable checkout.</p>}
+      {pendingDetails.length > 0 && <details className="setup-note"><summary>Seller and stock information to complete ({pendingDetails.length})</summary><p>{pendingDetails.join(", ")}</p></details>}
+      <p className="setup-note">Initial stock reported: {stock.initialQuantity} units. Stock is managed manually; paid orders do not automatically reduce this count.</p>
       {live && !razorpayConfigured && <p className="setup-note">Add the Razorpay key ID, key secret and webhook secret to the server environment before opening online checkout.</p>}
       <form onSubmit={saveSettings} className="settings-form">
         <label>Selling price per tube <span>INR</span><input required type="number" min="0.01" max={verifiedMrp === null ? "1000000" : verifiedMrp / 100} step="0.01" value={price} onChange={event => setPrice(event.target.value)} placeholder="1699" /></label>

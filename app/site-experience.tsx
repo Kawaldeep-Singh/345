@@ -24,6 +24,7 @@ type SiteExperienceProps = {
 export default function SiteExperience({ offer, preview }: SiteExperienceProps) {
   const price = offer?.unitPricePaise ?? null;
   const compareAt = preview ? null : offer?.compareAtPaise ?? null;
+  const discountEndsAt = preview ? null : offer?.discountEndsAt ?? null;
   const checkoutLabel = preview ? "Preview checkout" : "Continue to checkout";
   const [quantity, setQuantity] = useState(1);
   const checkoutHref = `/checkout?quantity=${quantity}`;
@@ -144,7 +145,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
           <div className="soothe-quantity-sets" aria-label="Choose quantity">
             {[1, 2, 3].map((count) => <button key={count} type="button" className={quantity === count ? "is-selected" : ""} aria-pressed={quantity === count} onClick={() => setQuantity(count)}><strong>{count} {count === 1 ? "tube" : "tubes"}</strong><span>{price === null ? "Price unavailable" : formatMoney(price * count)}</span></button>)}
           </div>
-          <ProductPrice price={price} compareAt={compareAt} preview={preview} />
+          <ProductPrice price={price} compareAt={compareAt} discountEndsAt={discountEndsAt} preview={preview} />
           <div className="v2-purchase-row">
             <div className="v2-quantity-field">
               <span id="product-quantity-label">Quantity</span>
@@ -303,7 +304,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
           <p>Dr. Althea 345 Relief Cream &middot; 50 ml</p>
         </div>
         <div className="cta-actions reveal">
-          <ProductPrice price={price} compareAt={compareAt} preview={preview} />
+          <ProductPrice price={price} compareAt={compareAt} discountEndsAt={discountEndsAt} preview={preview} />
           <Link className="retailer-button" href={checkoutHref}>{checkoutLabel} <span aria-hidden="true">&#8599;</span></Link>
           <p className="cta-footnote">{offer?.razorpayEnabled ? "Secure online checkout" : `Sold by ${seller.name}`}</p>
         </div>

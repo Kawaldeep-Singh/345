@@ -26,15 +26,24 @@ export function toStorefrontOffer(settings: StoreConfig): StorefrontOffer {
   const livePriceAllowed = !TEST_PRICE_ONLY || keyId.startsWith("rzp_test_");
   const validKeyMode = keyId.startsWith("rzp_test_") || keyId.startsWith("rzp_live_");
   const testKeyAllowed = livePriceAllowed && validKeyMode;
-  const unitPricePaise = Number.isSafeInteger(settings.unitPricePaise) && (settings.unitPricePaise ?? 0) > 0 && testKeyAllowed
+  const configuredPricePaise = Number.isSafeInteger(settings.unitPricePaise) && (settings.unitPricePaise ?? 0) > 0 && testKeyAllowed
     ? settings.unitPricePaise
     : null;
   const shippingPaise = Number.isSafeInteger(settings.shippingPaise) && settings.shippingPaise >= 0 ? settings.shippingPaise : null;
-  const compareAtPaise = settings.compareAtPaise;
+  const endMs = typeof settings.discountEndsAt === "string" ? Date.parse(settings.discountEndsAt) : Number.NaN;
+  const configuredCompareAt = Number.isSafeInteger(settings.compareAtPaise) && (settings.compareAtPaise ?? 0) > 0
+    ? settings.compareAtPaise
+    : null;
+  const hasConfiguredDiscount = configuredPricePaise !== null && configuredCompareAt !== null && configuredCompareAt > configuredPricePaise;
+  const discountActive = hasConfiguredDiscount && Number.isFinite(endMs) && endMs > Date.now();
+  const discountExpired = hasConfiguredDiscount && Number.isFinite(endMs) && endMs <= Date.now();
+  const unitPricePaise = discountExpired ? configuredCompareAt : configuredPricePaise;
+  const compareAtPaise = discountActive ? configuredCompareAt : null;
 
   return {
     unitPricePaise,
     compareAtPaise,
+    discountEndsAt: discountActive ? new Date(endMs).toISOString() : null,
     shippingPaise,
     razorpayEnabled: storefrontLive && (localRazorpayTest || settings.razorpayEnabled) && testKeyAllowed && Boolean(keyId && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET),
     currency: settings.currency,

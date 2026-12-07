@@ -27,6 +27,13 @@ type AdminOrder = {
 
 const IST_TZ = "Asia/Kolkata";
 
+function toDateTimeLocal(value: string | null | undefined) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
 function toIstDateKey(value: Date | string) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: IST_TZ,
@@ -114,6 +121,7 @@ export default function AdminDashboard({ live, pendingDetails, verifiedMrp, razo
   const [config, setConfig] = useState<StoreConfig | null>(null);
   const [price, setPrice] = useState("");
   const [compareAt, setCompareAt] = useState("");
+  const [discountEndsAt, setDiscountEndsAt] = useState("");
   const [shipping, setShipping] = useState("0");
   const [razorpayEnabled, setRazorpayEnabled] = useState(false);
   const [stockInput, setStockInput] = useState(String(stock.initialQuantity));
@@ -133,7 +141,7 @@ export default function AdminDashboard({ live, pendingDetails, verifiedMrp, razo
 
   const checkoutActive = Boolean(live && razorpayConfigured && config?.razorpayEnabled && config.unitPricePaise);
   const mrpVerified = verifiedMrp !== null && Math.round(Number(compareAt) * 100) === verifiedMrp;
-  const discountPreview = mrpVerified && Number(price) > 0 && Number(compareAt) > Number(price)
+  const discountPreview = mrpVerified && Number.isFinite(Date.parse(discountEndsAt)) && Date.parse(discountEndsAt) > Date.now() && Number(price) > 0 && Number(compareAt) > Number(price)
     ? Math.round((1 - Number(price) / Number(compareAt)) * 100)
     : 0;
 
@@ -158,6 +166,7 @@ export default function AdminDashboard({ live, pendingDetails, verifiedMrp, razo
       setConfig(settingsData);
       setPrice(settingsData.unitPricePaise ? (settingsData.unitPricePaise / 100).toFixed(2) : "");
       setCompareAt(verifiedMrp !== null && settingsData.compareAtPaise === verifiedMrp ? (verifiedMrp / 100).toFixed(2) : "");
+      setDiscountEndsAt(toDateTimeLocal(settingsData.discountEndsAt));
       setShipping(((settingsData.shippingPaise ?? 0) / 100).toFixed(2));
       setRazorpayEnabled(Boolean(settingsData.razorpayEnabled));
       setStockInput(String(settingsData.stockQuantity ?? stock.initialQuantity));
@@ -184,6 +193,7 @@ export default function AdminDashboard({ live, pendingDetails, verifiedMrp, razo
         body: JSON.stringify({
           priceRupees: price,
           compareAtRupees: compareAt,
+          discountEndsAt: discountEndsAt ? new Date(discountEndsAt).toISOString() : null,
           shippingRupees: shipping,
           razorpayEnabled,
           stockQuantity: Number(stockInput),
@@ -193,6 +203,7 @@ export default function AdminDashboard({ live, pendingDetails, verifiedMrp, razo
       if (!response.ok) throw new Error(data.error || "Unable to save settings.");
       setConfig(data);
       setCompareAt(data.compareAtPaise === null ? "" : (data.compareAtPaise / 100).toFixed(2));
+      setDiscountEndsAt(toDateTimeLocal(data.discountEndsAt));
       setNotice("Price and checkout settings saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save settings.");
@@ -869,7 +880,10 @@ export default function AdminDashboard({ live, pendingDetails, verifiedMrp, razo
                       step="0.01"
                       value={compareAt}
                       disabled={verifiedMrp === null}
-                      onChange={(event) => setCompareAt(event.target.value)}
+                      onChange={(event) => {
+                        setCompareAt(event.target.value);
+                        if (!event.target.value.trim()) setDiscountEndsAt("");
+                      }}
                       placeholder={verifiedMrp === null ? "Verify stock.mrpPaise in content/seller.ts first" : ""}
                     />
                     <span className="admin-field-hint">
@@ -877,6 +891,18 @@ export default function AdminDashboard({ live, pendingDetails, verifiedMrp, razo
                         ? "Set stock.mrpPaise in content/seller.ts to enable a compare-at discount badge."
                         : `Optional · verified pack MRP is ${formatMoney(verifiedMrp)}.`}
                     </span>
+                  </label>
+
+                  <label className="admin-field is-full">
+                    <span>Discount ends (your local time)</span>
+                    <input
+                      type="datetime-local"
+                      value={discountEndsAt}
+                      required={Boolean(compareAt.trim())}
+                      disabled={!compareAt.trim()}
+                      onChange={(event) => setDiscountEndsAt(event.target.value)}
+                    />
+                    <span className="admin-field-hint">Set a future end time to show the live countdown. When it ends, checkout switches back to the verified MRP.</span>
                   </label>
 
                   <label className="admin-toggle-box">

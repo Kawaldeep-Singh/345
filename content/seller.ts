@@ -18,7 +18,7 @@ export const stock = {
   countryOfOrigin: "",
   batch: "",
   useBy: "",
-  mrpPaise: null as number | null,
+  mrpPaise: 249900,
 };
 
 export const fulfilment = {

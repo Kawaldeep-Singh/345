@@ -10,6 +10,7 @@ export type StoreConfig = {
   productName: string;
   unitPricePaise: number | null;
   compareAtPaise: number | null;
+  discountEndsAt?: string | null;
   shippingPaise: number;
   stockQuantity?: number;
   currency: "INR";
@@ -20,6 +21,7 @@ export type StoreConfig = {
 export type StorefrontOffer = {
   unitPricePaise: number | null;
   compareAtPaise: number | null;
+  discountEndsAt: string | null;
   shippingPaise: number | null;
   razorpayEnabled: boolean;
   currency: "INR";
@@ -53,6 +55,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   productName: PRODUCT_NAME,
   unitPricePaise: null,
   compareAtPaise: null,
+  discountEndsAt: null,
   shippingPaise: 0,
   currency: "INR",
   razorpayEnabled: false,

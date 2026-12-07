@@ -38,14 +38,18 @@ export async function PUT(request: NextRequest) {
     if (!parsedBody.ok) return NextResponse.json({ error: "Invalid settings." }, { status: parsedBody.status });
     const body = parsedBody.value as Record<string, unknown> | null;
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid settings." }, { status: 400 });
-    const { priceRupees, compareAtRupees, shippingRupees, razorpayEnabled, stockQuantity } = body;
+    const { priceRupees, compareAtRupees, discountEndsAt: rawDiscountEndsAt, shippingRupees, razorpayEnabled, stockQuantity } = body;
     const price = rupeesToPaise(priceRupees);
     const hasCompareAt = compareAtRupees !== undefined && compareAtRupees !== null && compareAtRupees !== "";
     const compareAt = hasCompareAt ? rupeesToPaise(compareAtRupees) : null;
+    const hasDiscountEnd = rawDiscountEndsAt !== undefined && rawDiscountEndsAt !== null && rawDiscountEndsAt !== "";
+    const discountEndMs = typeof rawDiscountEndsAt === "string" ? Date.parse(rawDiscountEndsAt) : Number.NaN;
+    const normalizedDiscountEndsAt = hasDiscountEnd && Number.isFinite(discountEndMs) ? new Date(discountEndMs).toISOString() : null;
     const shipping = rupeesToPaise(shippingRupees);
     const validStock = stockQuantity === undefined || (typeof stockQuantity === "number" && Number.isInteger(stockQuantity) && stockQuantity >= 0 && stockQuantity <= 1000000);
     if (price === null || price < 1 || price > 100000000 || shipping === null || shipping < 0 || shipping > 10000000 ||
-      (hasCompareAt && compareAt === null) || typeof razorpayEnabled !== "boolean" || !validStock) {
+      (hasCompareAt && compareAt === null) || (hasDiscountEnd && normalizedDiscountEndsAt === null) ||
+      (hasCompareAt !== hasDiscountEnd) || typeof razorpayEnabled !== "boolean" || !validStock) {
       return NextResponse.json({ error: "Enter a valid selling price and shipping fee." }, { status: 400 });
     }
     if (stock.mrpPaise !== null && price > stock.mrpPaise) {
@@ -53,6 +57,9 @@ export async function PUT(request: NextRequest) {
     }
     if (compareAt !== null && (compareAt !== stock.mrpPaise || compareAt <= price)) {
       return NextResponse.json({ error: "To show a discount, enter the verified pack MRP above the selling price. Otherwise, leave MRP blank." }, { status: 400 });
+    }
+    if (normalizedDiscountEndsAt !== null && discountEndMs <= Date.now()) {
+      return NextResponse.json({ error: "Choose a future date and time for the discount countdown." }, { status: 400 });
     }
 
     const db = await getDatabase();
@@ -64,6 +71,7 @@ export async function PUT(request: NextRequest) {
       ...DEFAULT_STORE_CONFIG,
       unitPricePaise: price,
       compareAtPaise: compareAt,
+      discountEndsAt: normalizedDiscountEndsAt,
       shippingPaise: shipping,
       stockQuantity: nextStock,
       razorpayEnabled,

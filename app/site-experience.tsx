@@ -179,6 +179,16 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         <div className="v2-authenticity-points"><div><span>01</span><strong>Clear seller details</strong><p>Know who takes your order and fulfils it.</p></div><div><span>02</span><strong>Secure checkout</strong><p>Payments are processed by Razorpay.</p></div><div><span>03</span><strong>Policies up front</strong><p>Check shipping and returns before buying.</p></div></div>
       </section>
 
+      <section className="v2-videos-section section-pad" aria-labelledby="ugc-title">
+        <div className="v2-section-head"><div><p className="eyebrow">From our community</p><h2 id="ugc-title">Real routines, <em>real people.</em></h2></div><p className="v2-section-lead">Customer videos shared with permission.</p></div>
+        <div className="v2-video-grid">{[1,2,3,4].map((n) => <article className="v2-video-card" key={n}><div className="v2-video-frame"><video src={`/videos/ugc-${n}.mp4`} poster={`/videos/ugc-${n}-poster.jpg`} controls playsInline preload="none" aria-label={`Customer skincare routine video ${n}`} /></div><div className="v2-video-caption"><h3>Community routine</h3><p>Shared with permission</p></div></article>)}</div>
+      </section>
+
+      <section className="v2-reviews-section section-pad" aria-labelledby="reviews-title">
+        <div className="v2-section-head"><div><p className="eyebrow">Routine snapshots</p><h2 id="reviews-title">Skin stories, <em>in progress.</em></h2></div><p className="v2-section-lead">Customer photos are personal snapshots. Results and routines differ for every person.</p></div>
+        <div className="v2-review-photo-grid">{[1,2,3,4,5].map((n) => <article key={n}><div className="v2-review-before-after"><figure><Image src={`/images/testimonials/t${n}-before.png`} alt={`Customer photo before using the product, image ${n}`} width={400} height={400}/><figcaption>Before</figcaption></figure><figure><Image src={`/images/testimonials/t${n}-after.png`} alt={`Customer photo after using the product, image ${n}`} width={400} height={400}/><figcaption>After</figcaption></figure></div><p>Customer before and after photos, shared with permission.</p></article>)}</div>
+      </section>
+
       <section className="v2-quick-answers section-pad" aria-labelledby="quick-answers-title">
         <div className="v2-section-head"><div><p className="eyebrow">A quick guide</p><h2 id="quick-answers-title">A few things<br /><em>to know.</em></h2></div><p className="v2-section-lead">Straightforward answers before you add it to your routine.</p></div>
         <div className="v2-quick-accordion">{quickAnswers.map((item) => <details key={item.question}><summary>{item.question}<span aria-hidden="true" /></summary><p>{item.answer}</p></details>)}</div>
@@ -190,16 +200,6 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
       </section>
 
       <section className="v2-editorial-strip" aria-label="Product details"><span>Daily gel-cream</span><span>50 ml</span><span>Morning + evening</span><span>Razorpay checkout</span></section>
-
-      <section className="v2-videos-section section-pad" aria-labelledby="ugc-title">
-        <div className="v2-section-head"><div><p className="eyebrow">From our community</p><h2 id="ugc-title">Real routines, <em>real people.</em></h2></div><p className="v2-section-lead">Customer videos shared with permission.</p></div>
-        <div className="v2-video-grid">{[1,2,3,4].map((n) => <article className="v2-video-card" key={n}><div className="v2-video-frame"><video src={`/videos/ugc-${n}.mp4`} poster={`/videos/ugc-${n}-poster.jpg`} controls playsInline preload="none" aria-label={`Customer skincare routine video ${n}`} /></div><div className="v2-video-caption"><h3>Community routine</h3><p>Shared with permission</p></div></article>)}</div>
-      </section>
-
-      <section className="v2-reviews-section section-pad" aria-labelledby="reviews-title">
-        <div className="v2-section-head"><div><p className="eyebrow">Routine snapshots</p><h2 id="reviews-title">Skin stories, <em>in progress.</em></h2></div><p className="v2-section-lead">Customer photos are personal snapshots. Results and routines differ for every person.</p></div>
-        <div className="v2-review-photo-grid">{[1,2,3,4,5].map((n) => <article key={n}><div className="v2-review-before-after"><figure><Image src={`/images/testimonials/t${n}-before.png`} alt={`Customer photo before using the product, image ${n}`} width={400} height={400}/><figcaption>Before</figcaption></figure><figure><Image src={`/images/testimonials/t${n}-after.png`} alt={`Customer photo after using the product, image ${n}`} width={400} height={400}/><figcaption>After</figcaption></figure></div><p>Customer before and after photos, shared with permission.</p></article>)}</div>
-      </section>
 
       <section className="intro section-pad" id="benefits">
         <div className="intro-content reveal">

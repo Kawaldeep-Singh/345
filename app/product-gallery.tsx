@@ -7,6 +7,13 @@ import { PRODUCT_NAME } from "@/lib/store";
 
 const galleryPhotos = [
   {
+    src: "/images/gallery/slide-8.jpg",
+    label: "Pack & carton",
+    alt: "Dr. Althea 345 Relief Cream tube and outer carton",
+    caption: "Tube and outer carton",
+    isClean: true,
+  },
+  {
     src: stock.frontPhoto || previewPhoto,
     label: "Product",
     alt: `${PRODUCT_NAME} 50 ml tube with gel-cream swirl`,
@@ -61,13 +68,6 @@ const galleryPhotos = [
     alt: "Clean beauty: paraben free, artificial colorant free, artificial fragrance free, vegan",
     caption: "Vegan & artificial fragrance-free formula",
     isClean: false,
-  },
-  {
-    src: "/images/gallery/slide-8.jpg",
-    label: "Pack View",
-    alt: "Full front and back view of the 345 Relief Cream tube and outer carton",
-    caption: "Tube and outer carton details",
-    isClean: true,
   },
 ];
 

@@ -18,7 +18,7 @@ Open `http://127.0.0.1:3001`. The storefront, five policy pages, share card and 
 3. Confirm delivery coverage, delivery estimates, return eligibility and costs, return instructions and refund timing. Fill in the related fields in `content/seller.ts` and review the policy pages with the business details in place.
 4. Deploy using a Next.js host with Node.js 20.19 or newer. Set the final HTTPS origin in `NEXT_PUBLIC_SITE_URL` before building. Configure V2's own MongoDB database and the admin email, password and session secret using [.env.example](.env.example). Use the hosting environment settings for secrets.
 5. Add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` to the server environment. Create a Razorpay webhook for `https://<your-domain>/api/payments/razorpay/webhook` and enable the `payment.captured` event. Use test-mode API keys for staging, keep both secrets server-side, and enable automatic payment capture in Razorpay.
-6. At `/admin/login`, configure the selling price and shipping fee, then enable Razorpay checkout. To publish a percentage discount, enter the verified pack MRP in the admin settings. Leave it blank to show the actual selling price and the pack's factual MRP without a discount badge.
+6. At `/admin/login`, enable Razorpay checkout. The current checkout uses the test-only price in `lib/config.ts`; the admin price setting does not override it.
 7. Set `STOREFRONT_LIVE=true` on the production deployment to open checkout. Missing seller and stock information is listed in admin for completion; payment availability depends on this flag, the admin checkout switch, valid pricing and Razorpay credentials. Test the payment success, failure and cancellation paths with Razorpay test keys before enabling public orders.
 
 ## Useful routes
@@ -30,3 +30,11 @@ Open `http://127.0.0.1:3001`. The storefront, five policy pages, share card and 
 - `/admin/login` protected admin sign-in
 
 `npm run build` produces the production build. Use `npm start -- --hostname 127.0.0.1 --port 3001` to run that build locally.
+
+## Checkout payment setup
+
+- Install dependencies with `npm ci`. Set `RAZORPAY_KEY_ID=rzp_test_...` and its matching `RAZORPAY_KEY_SECRET` in `.env.local` or the host's server environment. Set `RAZORPAY_WEBHOOK_SECRET` to the separate secret configured in the Razorpay dashboard. Do not expose either secret with a `NEXT_PUBLIC_` prefix or commit them.
+- The selling price is currently **₹1 per tube for testing only**: `UNIT_PRICE_PAISE = 100` in `lib/config.ts`, with free shipping. `TEST_PRICE_ONLY = true` blocks payment creation with `rzp_live_` keys. Use only Razorpay test keys and test payment methods while this flag is true. Before real sales, set the verified selling price in paise, review shipping and return details, switch off the test guard, and deploy with your live key pair.
+- For local test checkout, set `RAZORPAY_LOCAL_TEST=true`. On a production deployment, set `STOREFRONT_LIVE=true` and enable Razorpay in admin. The test-only guard still requires `rzp_test_` keys there. The create-order endpoint also checks this availability on the server.
+- Checkout uses `POST /api/razorpay/create-order` and `POST /api/razorpay/verify`. Keep the existing `payment.captured` webhook at `/api/payments/razorpay/webhook` enabled as a backup if a browser closes before verification. Orders are saved in MongoDB; sending the confirmation email is still a TODO.
+- Test success, failed payment, modal dismissal, and the `/thank-you?order=...` fallback. A live payment has not been run as part of this code change.

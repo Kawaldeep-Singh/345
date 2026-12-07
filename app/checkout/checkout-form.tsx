@@ -1,149 +1,140 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import Script from "next/script";
-import { type FormEvent, useState } from "react";
-import { seller } from "@/content/seller";
-import { formatMoney, type StorefrontOffer } from "@/lib/store";
+import { type FormEvent, useRef, useState } from "react";
+import { INDIAN_STATES } from "@/lib/indian-states";
+import { MAX_QUANTITY, SHIPPING_PAISE, UNIT_PRICE_PAISE } from "@/lib/config";
+import { formatMoney } from "@/lib/store";
 
-type RazorpaySuccess = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
-type RazorpayOptions = {
-  key: string; amount: number; currency: string; name: string; description: string; order_id: string;
-  prefill: { name: string; email: string; contact: string };
-  handler: (response: RazorpaySuccess) => void | Promise<void>;
-  modal: { ondismiss: () => void };
-  theme: { color: string };
-};
-type RazorpayInstance = { open: () => void; on: (event: "payment.failed", handler: (response: { error?: { description?: string } }) => void) => void };
+type Fields = { name: string; phone: string; email: string; line1: string; line2: string; city: string; pin: string; state: string; consent: boolean };
+type FieldKey = keyof Fields;
+type PaymentReply = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+type RazorpayInstance = { open: () => void; on: (name: "payment.failed", cb: () => void) => void };
+type RazorpayOptions = { key: string; amount: number; currency: string; order_id: string; name: string; description: string; prefill: { name: string; email: string; contact: string }; theme: { color: string }; handler: (reply: PaymentReply) => void; modal: { ondismiss: () => void } };
 declare global { interface Window { Razorpay?: new (options: RazorpayOptions) => RazorpayInstance } }
 
-type FormFields = { name: string; email: string; phone: string; line1: string; line2: string; city: string; state: string; postalCode: string; country: string; note: string; quantity: number; consent: boolean; website: string };
-const initial: FormFields = { name: "", email: "", phone: "", line1: "", line2: "", city: "", state: "", postalCode: "", country: "India", note: "", quantity: 1, consent: false, website: "" };
+const empty: Fields = { name: "", phone: "", email: "", line1: "", line2: "", city: "", pin: "", state: "", consent: false };
+const fieldOrder: FieldKey[] = ["name", "phone", "email", "line1", "city", "pin", "state", "consent"];
 
-export default function CheckoutForm({ offer, initialQuantity }: { offer: StorefrontOffer; initialQuantity: number }) {
-  const [fields, setFields] = useState({ ...initial, quantity: initialQuantity });
-  const [error, setError] = useState("");
+function fieldError(key: FieldKey, fields: Fields): string {
+  switch (key) {
+    case "name": return fields.name.trim().length >= 2 ? "" : "Enter your full name.";
+    case "phone": return /^[6-9]\d{9}$/.test(fields.phone.trim()) ? "" : "Enter a 10-digit mobile number starting with 6–9.";
+    case "email": return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim()) ? "" : "Enter a valid email address.";
+    case "line1": return fields.line1.trim().length >= 5 ? "" : "Enter your house number and street.";
+    case "city": return fields.city.trim().length >= 2 ? "" : "Enter your city.";
+    case "pin": return /^[1-9]\d{5}$/.test(fields.pin.trim()) ? "" : "Enter a valid 6-digit PIN code.";
+    case "state": return INDIAN_STATES.some(state => state === fields.state) ? "" : "Select your state or union territory.";
+    case "consent": return fields.consent ? "" : "Please accept the privacy notice.";
+    default: return "";
+  }
+}
+
+export default function CheckoutForm({ initialQuantity, enabled }: { initialQuantity: number; enabled: boolean }) {
+  const [fields, setFields] = useState<Fields>(empty);
+  const [quantity, setQuantity] = useState(Math.min(MAX_QUANTITY, Math.max(1, initialQuantity)));
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [complete, setComplete] = useState<{ orderNumber: string; totalPaise: number; discountPaise: number; currency: string; paid: boolean } | null>(null);
-  const [razorpayReady, setRazorpayReady] = useState(false);
-  const { unitPricePaise, compareAtPaise, shippingPaise } = offer;
-  if (!offer.razorpayEnabled || unitPricePaise === null || shippingPaise === null) return null;
+  const [ready, setReady] = useState(false);
+  const paymentState = useRef<"idle" | "open" | "failed" | "verifying">("idle");
+  const subtotal = UNIT_PRICE_PAISE * quantity;
+  const total = subtotal + SHIPPING_PAISE;
 
-  const set = (key: keyof FormFields, value: string | number | boolean) => setFields((prev) => ({ ...prev, [key]: value }));
-  const subtotalPaise = unitPricePaise * fields.quantity;
-  const totalPaise = subtotalPaise + shippingPaise;
-  const savingsPaise = compareAtPaise === null ? 0 : (compareAtPaise - unitPricePaise) * fields.quantity;
-  const discountPercent = compareAtPaise === null ? 0 : Math.round((1 - unitPricePaise / compareAtPaise) * 100);
+  function change(key: FieldKey, value: string | boolean) {
+    const next = { ...fields, [key]: value } as Fields;
+    setFields(next);
+    if (touched[key]) setErrors(current => ({ ...current, [key]: fieldError(key, next) }));
+  }
+  function blur(key: FieldKey) {
+    setTouched(current => ({ ...current, [key]: true }));
+    setErrors(current => ({ ...current, [key]: fieldError(key, fields) }));
+  }
+  function errorFor(key: FieldKey) { return errors[key] ? <small className="checkout-field-error" id={`error-${key}`}>{errors[key]}</small> : null; }
+  function fieldProps(key: FieldKey) { return { id: `checkout-${key}`, "aria-invalid": Boolean(errors[key]), "aria-describedby": errors[key] ? `error-${key}` : undefined, onBlur: () => blur(key) }; }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function pay(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    setError("");
+    const nextErrors = Object.fromEntries(fieldOrder.map(key => [key, fieldError(key, fields)])) as Partial<Record<FieldKey, string>>;
+    setErrors(nextErrors);
+    setTouched(Object.fromEntries(fieldOrder.map(key => [key, true])) as Partial<Record<FieldKey, boolean>>);
+    const first = fieldOrder.find(key => nextErrors[key]);
+    if (first) { document.getElementById(`checkout-${first}`)?.focus(); return; }
+    setMessage("");
+    if (!window.Razorpay) { setMessage("Secure payment is loading. Please wait a moment."); return; }
     setBusy(true);
     try {
-      const Razorpay = window.Razorpay;
-      if (!Razorpay) throw new Error("Secure checkout is still loading. Please wait a moment and try again.");
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, expectedTotalPaise: totalPaise }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to start payment.");
-      const razorpay = new Razorpay({
-        key: data.keyId,
-        amount: data.amount,
-        currency: data.currency,
-        name: seller.name,
-        description: `${fields.quantity} × Dr. Althea 345 Relief Cream 50 ml`,
-        order_id: data.razorpayOrderId,
-        prefill: { name: data.name, email: data.email, contact: data.phone },
-        theme: { color: "#1f3a2a" },
-        modal: { ondismiss: () => setBusy(false) },
-        handler: async (payment) => {
-          let paid = false;
+      const response = await fetch("/api/razorpay/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...fields, postalCode: fields.pin, quantity }) });
+      const order = await response.json();
+      if (!response.ok) throw new Error(order.error || "Could not start payment.");
+      paymentState.current = "open";
+      const checkout = new window.Razorpay({
+        key: order.keyId, amount: order.amount, currency: "INR", order_id: order.orderId,
+        name: "Stillroom Skincare", description: `Dr. Althea 345 Relief Cream × ${quantity}`,
+        prefill: { name: fields.name, email: fields.email, contact: fields.phone }, theme: { color: "#1F3A2A" },
+        modal: { ondismiss: () => { if (paymentState.current !== "verifying") setBusy(false); if (paymentState.current === "open") setMessage("Payment window closed. You have not been charged for a completed order."); if (paymentState.current !== "verifying") paymentState.current = "idle"; } },
+        handler: async reply => {
+          paymentState.current = "verifying";
           try {
-            const verification = await fetch("/api/payments/razorpay/verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ orderNumber: data.orderNumber, ...payment }),
-            });
-            const result = await verification.json();
-            paid = verification.ok && result.ok === true;
-          } catch { /* The signed webhook can still confirm payment if this request is interrupted. */ }
-          setComplete({ orderNumber: data.orderNumber, totalPaise, discountPaise: savingsPaise, currency: "INR", paid });
-          setBusy(false);
+            const verified = await fetch("/api/razorpay/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderNumber: order.orderNumber, ...reply }) });
+            const result = await verified.json();
+            if (!verified.ok || result.ok !== true) throw new Error(result.error || "Payment confirmation is delayed.");
+            sessionStorage.setItem(`stillroom-order:${order.orderNumber}`, JSON.stringify({
+              orderNumber: order.orderNumber, name: fields.name, email: fields.email, phone: fields.phone,
+              address: [fields.line1, fields.line2, fields.city, fields.state, fields.pin, "India"].filter(Boolean).join(", "),
+              quantity, amount: result.amount, paymentId: result.paymentId,
+            }));
+            window.location.assign(`/thank-you?order=${encodeURIComponent(order.orderNumber)}`);
+          } catch (error) {
+            setMessage(`${error instanceof Error ? error.message : "Payment confirmation is delayed."} Keep order number ${order.orderNumber} and contact support before retrying.`);
+            setBusy(false);
+          }
         },
       });
-      razorpay.on("payment.failed", (result) => {
-        setError(result.error?.description || "Payment was not completed. Please try again.");
-        setBusy(false);
-      });
-      razorpay.open();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to start payment. Please try again.");
-      setBusy(false);
-    }
+      checkout.on("payment.failed", () => { paymentState.current = "failed"; setBusy(false); setMessage("Payment failed. You have not been charged for a completed order. If your bank shows a debit, check its reversal before retrying."); });
+      checkout.open();
+    } catch (error) { setBusy(false); setMessage(error instanceof Error ? error.message : "Could not open payment. Please try again."); }
   }
 
-  if (complete) return <div className="checkout-success" role="status"><span className="success-mark">{complete.paid ? "✓" : "…"}</span><p className="eyebrow">{complete.paid ? "PAYMENT CONFIRMED" : "PAYMENT CHECKING"}</p><h2>{complete.paid ? <>Thank you,<br /><em>{fields.name.split(" ")[0]}.</em></> : "We’re confirming your payment."}</h2><p>{complete.paid ? "Your order has been received and paid." : "Your order reference is saved. Razorpay is sending payment confirmation; we’ll update your order once it arrives."}</p><div className="success-order"><span>Order reference</span><strong>{complete.orderNumber}</strong></div><div className="success-order"><span>Total paid</span><strong>{formatMoney(complete.totalPaise, complete.currency)}</strong></div>{complete.discountPaise > 0 && <div className="success-order"><span>You saved</span><strong>{formatMoney(complete.discountPaise, complete.currency)}</strong></div>}<p className="checkout-fineprint">Need help? <Link className="text-link" href="/policies/contact">Contact the store</Link> with your order reference.</p><Link className="button button-dark" href="/">Back to home</Link></div>;
-
   return <>
-    <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" onLoad={() => setRazorpayReady(true)} onReady={() => setRazorpayReady(true)} onError={() => setError("Secure checkout could not load. Check your connection and refresh the page.")} />
-    <form className="checkout-form" onSubmit={submit}>
-      <section className="checkout-order-card" aria-label="Order summary">
-        <div className="checkout-order-product">
-          <span className="checkout-order-label">Your order</span>
-          <strong>Dr. Althea 345 Relief Cream</strong>
-          <span>50 ml tube · {formatMoney(unitPricePaise)} each</span>
+    <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setMessage("Secure payment could not load. Refresh the page and try again.")} />
+    <form className="checkout-rebuild-grid" onSubmit={pay} noValidate>
+      <section className="checkout-delivery" aria-labelledby="delivery-heading">
+        <div className="checkout-panel-head"><span>01</span><div><h2 id="delivery-heading">Delivery details</h2><p>Where should we send your order?</p></div></div>
+        <div className="checkout-fields">
+          <label>Full name<input {...fieldProps("name")} autoComplete="name" value={fields.name} onChange={event => change("name", event.target.value)} placeholder="Full name" />{errorFor("name")}</label>
+          <label>Mobile number<input {...fieldProps("phone")} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={fields.phone} onChange={event => change("phone", event.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="10-digit number" />{errorFor("phone")}</label>
+          <label className="wide">Email address<input {...fieldProps("email")} type="email" autoComplete="email" value={fields.email} onChange={event => change("email", event.target.value)} placeholder="you@example.com" />{errorFor("email")}</label>
+          <label className="wide">House / flat and street<input {...fieldProps("line1")} autoComplete="address-line1" value={fields.line1} onChange={event => change("line1", event.target.value)} placeholder="House number, street, area" />{errorFor("line1")}</label>
+          <label className="wide">Landmark <span className="field-optional">(optional)</span><input autoComplete="address-line2" value={fields.line2} onChange={event => change("line2", event.target.value)} placeholder="Apartment, floor or landmark" /></label>
+          <label>City<input {...fieldProps("city")} autoComplete="address-level2" value={fields.city} onChange={event => change("city", event.target.value)} placeholder="City" />{errorFor("city")}</label>
+          <label>PIN code<input {...fieldProps("pin")} inputMode="numeric" autoComplete="postal-code" maxLength={6} value={fields.pin} onChange={event => change("pin", event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit PIN" />{errorFor("pin")}</label>
+          <label className="wide">State / Union Territory<select {...fieldProps("state")} autoComplete="address-level1" value={fields.state} onChange={event => change("state", event.target.value)}><option value="">Select state or UT</option>{INDIAN_STATES.map(state => <option key={state} value={state}>{state}</option>)}</select>{errorFor("state")}</label>
         </div>
-        <label className="checkout-quantity">Quantity
-          <select value={fields.quantity} onChange={(e) => set("quantity", Number(e.target.value))}>
-            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "tube" : "tubes"}</option>)}
-          </select>
-        </label>
-        <div className="checkout-total-preview" aria-live="polite">
-          {compareAtPaise !== null && <div><span>Printed MRP</span><del>{formatMoney(compareAtPaise * fields.quantity)}</del></div>}
-          <div><span>Items · {fields.quantity} × {formatMoney(unitPricePaise)}</span><strong>{formatMoney(subtotalPaise)}</strong></div>
-          {savingsPaise > 0 && <div className="checkout-savings"><span>Discount{discountPercent > 0 ? ` · ${discountPercent}%` : ""}</span><strong>−{formatMoney(savingsPaise)}</strong></div>}
-          <div><span>Shipping</span><strong>{shippingPaise ? formatMoney(shippingPaise) : "Free"}</strong></div>
-          <div className="checkout-total-line"><strong>Total to pay</strong><strong>{formatMoney(totalPaise)}</strong></div>
-        </div>
+        <label className="checkout-privacy"><input id="checkout-consent" type="checkbox" checked={fields.consent} onChange={event => change("consent", event.target.checked)} onBlur={() => blur("consent")} aria-invalid={Boolean(errors.consent)} aria-describedby={errors.consent ? "error-consent" : undefined} /><span>I agree to use of my details for this order. <Link href="/policies/privacy">Privacy policy</Link>{errorFor("consent")}</span></label>
       </section>
 
-      <section className="checkout-form-section checkout-contact-section" aria-labelledby="checkout-contact-heading">
-        <div className="checkout-form-heading"><span>1</span><div><h2 id="checkout-contact-heading">Contact details</h2></div></div>
-        <div className="form-grid">
-          <label className="full">Full name<input required maxLength={100} autoComplete="name" value={fields.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Amandeep Kaur" /></label>
-          <label>Email address<input required type="email" maxLength={254} autoComplete="email" value={fields.email} onChange={(e) => set("email", e.target.value)} placeholder="you@example.com" /></label>
-          <label>Mobile number<input required type="tel" maxLength={24} autoComplete="tel" value={fields.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91 98765 43210" /></label>
-        </div>
-      </section>
-
-      <section className="checkout-form-section checkout-address-section" aria-labelledby="checkout-address-heading">
-        <div className="checkout-form-heading"><span>2</span><div><h2 id="checkout-address-heading">Delivery address <small className="checkout-country-badge">India</small></h2></div></div>
-        <div className="form-grid">
-          <label className="full">House / flat and street<input required maxLength={180} autoComplete="address-line1" value={fields.line1} onChange={(e) => set("line1", e.target.value)} placeholder="House number, street, area" /></label>
-          <div className="checkout-address-row">
-            <label>City<input required maxLength={100} autoComplete="address-level2" value={fields.city} onChange={(e) => set("city", e.target.value)} /></label>
-            <label>State<input required maxLength={100} autoComplete="address-level1" value={fields.state} onChange={(e) => set("state", e.target.value)} /></label>
-            <label>PIN code<input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" value={fields.postalCode} onChange={(e) => set("postalCode", e.target.value)} placeholder="6 digits" /></label>
-          </div>
-          <label className="full checkout-apartment-field"><span>Apartment, floor or landmark <small>(Optional)</small></span><input maxLength={180} autoComplete="address-line2" value={fields.line2} onChange={(e) => set("line2", e.target.value)} placeholder="Flat, floor or landmark" /></label>
-        </div>
-      </section>
-
-      <div className="payment-choice checkout-payment-choice"><span className="payment-radio" /><div><strong>Pay online with Razorpay</strong><p>UPI, cards and other available methods.</p></div><span className="payment-badge">SECURE</span></div>
-      <label className="consent-check checkout-consent"><input type="checkbox" required checked={fields.consent} onChange={(e) => set("consent", e.target.checked)} /><span>I agree to use of my details to process and deliver this order. <Link className="text-link" href="/policies/privacy">Privacy policy</Link></span></label>
-      <input className="checkout-honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" value={fields.website} onChange={(e) => set("website", e.target.value)} />
-      {error && <p className="form-alert checkout-error" role="alert">{error}</p>}
-      <div className="checkout-submit-row">
-        <div className="checkout-submit-total"><span>Total to pay</span><strong>{formatMoney(totalPaise)}</strong></div>
-        <button type="submit" className="button button-dark place-order" disabled={busy || !razorpayReady}>
-          {busy ? "Opening Razorpay…" : razorpayReady ? <>Pay securely <span aria-hidden="true">→</span></> : "Loading payment…"}
-        </button>
-      </div>
-      <p className="checkout-fineprint checkout-security-note">You’ll review and complete payment securely on Razorpay.</p>
+      <aside className="checkout-payment-column" aria-label="Order and payment">
+        <section className="checkout-cart" aria-label="Order summary">
+          <div className="checkout-product"><Image src="/images/pack.png" alt="Dr. Althea 345 Relief Cream 50 ml pack" width={72} height={86} /><div><strong>Dr. Althea 345 Relief Cream</strong><span>50 ml tube</span></div></div>
+          <div className="checkout-quantity-line"><span>Quantity</span><div className="checkout-stepper"><button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity(q => q - 1)}>−</button><output aria-live="polite">{quantity}</output><button type="button" aria-label="Increase quantity" disabled={quantity >= MAX_QUANTITY} onClick={() => setQuantity(q => q + 1)}>+</button></div></div>
+          <div className="checkout-price-line"><span>Subtotal</span><strong>{formatMoney(subtotal)}</strong></div>
+          <div className="checkout-price-line"><span>Shipping</span><strong>Free</strong></div>
+          <div className="checkout-price-line checkout-price-total"><span>Total</span><strong>{formatMoney(total)}</strong></div>
+        </section>
+        <section className="checkout-pay-box" aria-label="Payment">
+          <div className="checkout-pay-heading"><h2>Payment</h2><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" strokeWidth="1.7"/><path d="m8.7 11.8 2.2 2.2 4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.7"/></svg>Secured by Razorpay</span></div>
+          <div className="checkout-methods" aria-label="Common payment methods; options depend on Razorpay and order value">{["UPI", "Cards", "Netbanking", "Wallets", "EMI"].map(method => <span key={method}>{method}</span>)}</div>
+          {message && <p className="checkout-payment-message" role="alert">{message}</p>}
+          {!enabled && <p className="checkout-payment-message" role="status">₹1 test price is available only with Razorpay test keys.</p>}
+          <button className="checkout-pay-button" type="submit" disabled={busy || !ready || !enabled}>{busy ? "Opening payment…" : !ready ? "Loading payment…" : `Pay ${formatMoney(total)} securely`}</button>
+          <ul className="checkout-trust"><li>100% secure encrypted payment</li><li>We never see or store your card or UPI details</li><li>Genuine product</li><li>Easy returns as per <Link href="/policies/returns">policy</Link></li></ul>
+        </section>
+      </aside>
     </form>
   </>;
 }

@@ -1,34 +1,27 @@
 import Link from "next/link";
-import { policyLinks, previewPricePaise, seller } from "@/content/seller";
+import { policyLinks, seller } from "@/content/seller";
 import { parseQuantity } from "@/lib/quantity";
-import { getStorefrontOffer, storefrontLive } from "@/lib/storefront";
-import StoreFooter from "../store-footer";
+import { getStorefrontOffer } from "@/lib/storefront";
 import CheckoutForm from "./checkout-form";
-import CheckoutPreview from "./checkout-preview";
+import "./checkout.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Checkout | ${seller.name}`, robots: { index: false, follow: false } };
 
-export default async function CheckoutPage({ searchParams }: {
-  searchParams: Promise<{ quantity?: string | string[] }>;
-}) {
-  const initialQuantity = parseQuantity((await searchParams).quantity);
+export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ quantity?: string | string[] }> }) {
+  const quantity = parseQuantity((await searchParams).quantity);
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim().replace(/^['"]|['"]$/g, "") || "";
   const offer = await getStorefrontOffer().catch(() => null);
+  const enabled = keyId.startsWith("rzp_test_") && Boolean(process.env.RAZORPAY_KEY_SECRET) && Boolean(offer?.razorpayEnabled);
 
-  return <main className="checkout-page">
-    <header className="checkout-top"><Link href="/" className="wordmark">{seller.name}</Link><span>{storefrontLive ? "Checkout" : "Store preview"}</span><Link href="/" className="checkout-back">Back to store</Link></header>
-    <div className="checkout-layout">
-      <section className="checkout-main">
-        <div className="checkout-title-row"><p className="eyebrow">{seller.name}</p><span aria-hidden="true">·</span><h1>{storefrontLive ? "Complete your order" : "Checkout preview"}</h1></div>
-        <p className="checkout-intro">Sold and fulfilled by {seller.legalName || seller.name}.</p>
-        {!storefrontLive ? <CheckoutPreview key={initialQuantity} initialQuantity={initialQuantity} unitPricePaise={offer?.unitPricePaise ?? previewPricePaise} /> : offer?.razorpayEnabled
-          ? <CheckoutForm key={initialQuantity} offer={offer} initialQuantity={initialQuantity} />
-          : <p className="setup-note">Razorpay checkout is being configured. <Link className="text-link" href="/policies/contact">Contact the store</Link></p>}
-        <nav aria-label="Checkout policies" className="v2-order-policies">
-          {policyLinks.map(({ slug, label }) => <Link key={slug} className="text-link" href={`/policies/${slug}`}>{label}</Link>)}
-        </nav>
-      </section>
+  return <main className="checkout-rebuild">
+    <header className="checkout-rebuild-header"><Link href="/" className="wordmark">{seller.name}</Link><span>Secure checkout</span><Link href="/" className="checkout-rebuild-back">Back to store</Link></header>
+    <div className="checkout-rebuild-container">
+      <div className="checkout-rebuild-title"><div><p>STILLROOM SKINCARE</p><h1>Complete your order</h1></div><span>Sold and fulfilled by {seller.legalName || seller.name}</span></div>
+      <CheckoutForm initialQuantity={quantity} enabled={enabled} />
+      <footer className="checkout-rebuild-policies"><nav aria-label="Checkout policies">
+        {policyLinks.map(({ slug, label }) => <Link key={slug} href={`/policies/${slug}`}>{label}</Link>)}
+      </nav><small>© {new Date().getFullYear()} {seller.legalName || seller.name}</small></footer>
     </div>
-    <StoreFooter />
   </main>;
 }

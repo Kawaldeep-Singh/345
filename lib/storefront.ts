@@ -1,4 +1,5 @@
 import { fulfilment, seller, stock } from "@/content/seller";
+import { SHIPPING_PAISE, TEST_PRICE_ONLY, UNIT_PRICE_PAISE } from "@/lib/config";
 import { getStoreSettings } from "@/lib/store-settings";
 import type { StoreConfig, StorefrontOffer } from "@/lib/store";
 
@@ -21,21 +22,16 @@ export const storefrontLive = localRazorpayTest || (process.env.STOREFRONT_LIVE?
   (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production"));
 
 export function toStorefrontOffer(settings: StoreConfig): StorefrontOffer {
-  const price = localRazorpayTest ? 100 : settings.unitPricePaise;
-  const mrp = stock.mrpPaise;
-  const unitPricePaise = price !== null && Number.isSafeInteger(price) && price > 0 && (localRazorpayTest || mrp === null || price <= mrp)
-    ? price
-    : null;
-  const shippingPaise = localRazorpayTest ? 0 : Number.isSafeInteger(settings.shippingPaise) && settings.shippingPaise >= 0
-    ? settings.shippingPaise
-    : null;
-  const compareAtPaise = !localRazorpayTest && unitPricePaise !== null && mrp !== null && settings.compareAtPaise === mrp && mrp > unitPricePaise ? mrp : null;
+  const testKeyAllowed = !TEST_PRICE_ONLY || Boolean(process.env.RAZORPAY_KEY_ID?.trim().startsWith("rzp_test_"));
+  const unitPricePaise = testKeyAllowed ? UNIT_PRICE_PAISE : null;
+  const shippingPaise = SHIPPING_PAISE;
+  const compareAtPaise = null;
 
   return {
     unitPricePaise,
     compareAtPaise,
     shippingPaise,
-    razorpayEnabled: storefrontLive && (localRazorpayTest || settings.razorpayEnabled) && Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET) && unitPricePaise !== null && shippingPaise !== null,
+    razorpayEnabled: storefrontLive && (localRazorpayTest || settings.razorpayEnabled) && testKeyAllowed && Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET),
     currency: settings.currency,
   };
 }

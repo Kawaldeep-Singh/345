@@ -270,6 +270,11 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         <div><p>Soothe Studio is an independent retailer of Dr. Althea products. We want it to be easy to understand what you’re buying, who fulfils your order, and how to reach us if you need help.</p><span className="v2-founder-signoff">Soothe Studio · Gurugram</span></div>
       </section>
 
+      <section className="v2-videos-section section-pad" aria-labelledby="ugc-title">
+        <div className="v2-section-head"><div><p className="eyebrow">From our community</p><h2 id="ugc-title">Real routines, <em>real people.</em></h2></div><p className="v2-section-lead">Customer videos shared with permission.</p></div>
+        <div className="v2-video-grid">{[1,2,3,4].map((n) => <article className="v2-video-card" key={n}><div className="v2-video-frame"><video src={`/videos/ugc-${n}.mp4`} poster={`/videos/ugc-${n}-poster.jpg`} controls playsInline preload="none" aria-label={`Customer skincare routine video ${n}`} /></div><div className="v2-video-caption"><h3>Community routine</h3><p>Shared with permission</p></div></article>)}</div>
+      </section>
+
 
 
 
@@ -280,6 +285,16 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
       <section className="v2-comparison section-pad" aria-labelledby="comparison-title">
         <div className="v2-section-head reveal"><div><p className="eyebrow">A clearer way to shop</p><h2 id="comparison-title">Details that <em>matter.</em></h2></div><p className="v2-section-lead">A quick checklist for comparing skincare listings before checkout.</p></div>
         <div className="v2-table-wrap"><table><thead><tr><th scope="col">Before you order</th><th scope="col">Soothe Studio</th><th scope="col">Other sellers</th></tr></thead><tbody><tr><th scope="row">Product and size</th><td>Dr. Althea · 50 ml</td><td>Check the listing</td></tr><tr><th scope="row">Seller identity</th><td>Named retailer and support contacts</td><td>Check seller details</td></tr><tr><th scope="row">Delivery estimate</th><td>Shown above and in shipping policy</td><td>Check delivery terms</td></tr><tr><th scope="row">Returns and help</th><td>See current policies before ordering</td><td>Read each seller’s policy</td></tr></tbody></table></div>
+      </section>
+
+      <section className="v2-reviews-section section-pad" aria-labelledby="reviews-title">
+        <div className="v2-section-head"><div><p className="eyebrow">Customer notes</p><h2 id="reviews-title">What people are <em>saying.</em></h2></div><p className="v2-section-lead">Read the experiences shared by customers who have tried the cream.</p></div>
+        <div className="v2-review-photo-grid">{[1,2,3,4,5].map((n) => <article key={n}><div className="v2-review-before-after"><figure><Image src={`/images/testimonials/t${n}-before.png`} alt={`Customer photo before using the product, image ${n}`} width={400} height={400}/><figcaption>Before</figcaption></figure><figure><Image src={`/images/testimonials/t${n}-after.png`} alt={`Customer photo after using the product, image ${n}`} width={400} height={400}/><figcaption>After</figcaption></figure></div><p>Customer before and after photos, shared with permission.</p></article>)}</div>
+      </section>
+
+      <section className="v2-second-derm section-pad" aria-labelledby="derm-title">
+        <div className="v2-section-head"><div><p className="eyebrow">Dermatologist perspective</p><h2 id="derm-title">A considered view on <em>skin care.</em></h2></div><p className="v2-section-lead">A perspective shared on the product page.</p></div>
+        <div className="v2-derm-grid"><figure><Image src="/images/testimonials/dr-meera-iyer.jpg" alt="Dr. Meera Iyer, Dermatologist" width={600} height={700}/><blockquote>“As a dermatologist, I see patients every week who cleared their acne and then spent the next six months hiding behind foundation because the dark spots refused to budge. The 345 Relief Cream is the first daily moisturizer I recommend for exactly this stage: it fades the marks and repairs the skin at the same time, without adding any irritation. My patients stop reaching for the concealer. That is when I know something is working.”</blockquote><figcaption><strong>Dr. Meera Iyer</strong><span>Dermatologist</span></figcaption></figure></div>
       </section>
 
 

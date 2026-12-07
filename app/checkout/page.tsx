@@ -3,7 +3,6 @@ import Image from "next/image";
 import { policyLinks, seller } from "@/content/seller";
 import { parseQuantity } from "@/lib/quantity";
 import { getStorefrontOffer } from "@/lib/storefront";
-import { DEFAULT_STORE_CONFIG } from "@/lib/store";
 import CheckoutForm from "./checkout-form";
 import "./checkout.css";
 
@@ -17,7 +16,11 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const enabled = Boolean(keyId && process.env.RAZORPAY_KEY_SECRET && offer?.razorpayEnabled);
 
   return <main className="checkout-rebuild">
-    <header className="checkout-rebuild-header"><Link href="/" className="soothe-checkout-logo" aria-label="Soothe Studio home"><Image src="/brand/soothe-studio-logo.png" alt="Soothe Studio · Beauty, Care, You" width={112} height={75}/></Link><span>Secure checkout</span><Link href="/" className="checkout-rebuild-back">Back to store</Link></header>
+    <header className="site-nav v2-nav soothe-header checkout-nav">
+      <Link className="soothe-logo-link" href="/" aria-label="Soothe Studio home"><Image src="/brand/soothe-studio-logo.png" alt="Soothe Studio · Beauty, Care, You" width={132} height={88} priority /></Link>
+      <nav className="desktop-nav" aria-label="Main navigation"><Link href="/#product-gallery-image">Product</Link><Link href="/#ingredients">Ingredients</Link><Link href="/#ritual">Routine</Link><Link href="/#faq">FAQ</Link><Link href={`mailto:${seller.supportEmail}`}>Contact</Link></nav>
+      <span className="checkout-secure-label">Secure checkout</span><Link className="nav-buy" href="/">Back to store</Link>
+    </header>
     <div className="checkout-rebuild-container">
       <div className="checkout-rebuild-title"><div><p>SOOTHE STUDIO · BEAUTY • CARE • YOU</p><h1>Complete your order</h1></div><span>Sold and fulfilled by {seller.name}, an independent retailer.</span></div>
       <CheckoutForm initialQuantity={quantity} enabled={enabled} offer={{ unitPricePaise: offer.unitPricePaise ?? 0, shippingPaise: offer.shippingPaise ?? 0 }} />

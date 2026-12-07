@@ -134,6 +134,7 @@ export default function CheckoutForm({ initialQuantity, enabled, offer }: { init
           <button className="checkout-pay-button" type="submit" disabled={busy || !ready || !enabled}>{busy ? "Opening payment…" : !ready ? "Loading payment…" : `Pay ${formatMoney(total)} securely`}</button>
           <ul className="checkout-trust"><li>100% secure encrypted payment</li><li>We never see or store your card or UPI details</li><li>Genuine product</li><li>Easy returns as per <Link href="/policies/returns">policy</Link></li></ul>
         </section>
+        <p className="checkout-delivery-note"><strong>Fast delivery in up to 5 days</strong><span>Shipped with Blue Dart or Ekart, based on your location. We’ll share tracking details as soon as your order is dispatched.</span></p>
       </aside>
     </form>
   </>;

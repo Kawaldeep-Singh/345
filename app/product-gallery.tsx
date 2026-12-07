@@ -7,9 +7,9 @@ import { useEffect, useState } from "react";
 const galleryPhotos = [
   {
     src: "/images/gallery/1.png",
-    label: "3·4·5 Blend",
-    alt: "Dr. Althea 345 Relief Cream tube showing the 3·4·5 blend and product label",
-    caption: "The 3 · 4 · 5 ingredient system",
+    label: "Formula",
+    alt: "Dr. Althea 345 Relief Cream product and formula details",
+    caption: "A closer look at the formula",
     isClean: true,
   },
   {

@@ -28,6 +28,14 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
   const [quantity, setQuantity] = useState(1);
   const checkoutHref = `/checkout?quantity=${quantity}`;
   const subtotal = price === null ? null : price * quantity;
+  const quickAnswers = [
+    { question: "What is the 345 Relief Cream?", answer: "A lightweight gel-cream moisturiser for everyday use." },
+    { question: "When should I apply it?", answer: "Use it morning and evening after lighter skincare steps, as your moisturising step." },
+    { question: "What skin types is it described for?", answer: "The product information describes it for all skin types, including sensitive and acne-prone skin. Patch test if your skin is reactive." },
+    { question: "How soon will I notice a difference?", answer: "There is no fixed timeline. Skin and routines differ, so changes in feel or appearance vary from person to person." },
+    { question: "Can it replace a treatment?", answer: "It is a moisturiser, not a medical treatment. Follow the guidance of your healthcare professional for a skin condition." },
+    { question: "Where can I check delivery and returns?", answer: "Review the shipping and returns policies before ordering; delivery details are confirmed at checkout." },
+  ];
   const [solidNav, setSolidNav] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [playingVideo, setPlayingVideo] = useState<string | null>(null);
@@ -166,42 +174,42 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
           </div>
         </div>
       </section>
+      <section className="v2-authenticity section-pad" aria-labelledby="authenticity-title">
+        <div className="v2-authenticity-copy"><p className="eyebrow">A little clarity before you order</p><h2 id="authenticity-title">Know what you’re <em>bringing home.</em></h2><p>We’re an independent retailer. Product size, seller details, delivery terms and returns information are available here before checkout. If you want to confirm pack or batch details, contact us and we’ll help.</p><Link className="text-link" href="/policies/contact">Ask about this product</Link></div>
+        <div className="v2-authenticity-points"><div><span>01</span><strong>Clear seller details</strong><p>Know who takes your order and fulfils it.</p></div><div><span>02</span><strong>Secure checkout</strong><p>Payments are processed by Razorpay.</p></div><div><span>03</span><strong>Policies up front</strong><p>Check shipping and returns before buying.</p></div></div>
+      </section>
+
       <section className="v2-quick-answers section-pad" aria-labelledby="quick-answers-title">
-        <div className="v2-section-head reveal"><div><p className="eyebrow">A quick guide</p><h2 id="quick-answers-title">A few things<br /><em>to know.</em></h2></div><p className="v2-section-lead">Straightforward answers before you add it to your routine.</p></div>
-        <div className="v2-quick-grid">
-          <article><span>01</span><h3>How does it work?</h3><p>A daily gel-cream moisturiser with ingredients grouped around blemish relief, nourishment and soothing care.</p></article>
-          <article><span>02</span><h3>When might I notice a difference?</h3><p>There is no fixed timeline. Skin and routines differ, so changes in tone or texture can vary from person to person.</p></article>
-          <article><span>03</span><h3>What skin types?</h3><p>The product brief describes it for all skin types, including sensitive and acne-prone skin. Patch test if your skin is reactive.</p></article>
-        </div>
+        <div className="v2-section-head"><div><p className="eyebrow">A quick guide</p><h2 id="quick-answers-title">A few things<br /><em>to know.</em></h2></div><p className="v2-section-lead">Straightforward answers before you add it to your routine.</p></div>
+        <div className="v2-quick-accordion">{quickAnswers.map((item) => <details key={item.question}><summary>{item.question}<span aria-hidden="true" /></summary><p>{item.answer}</p></details>)}</div>
       </section>
 
-      <section className="v2-editorial-strip" aria-label="Product highlights"><span>Dr. Althea</span><span>345 ingredient concept</span><span>50 ml</span><span>AM + PM routine</span></section>
-
-      <section className="ingredients-section section-pad" id="ingredients">
-        <div className="ingredients-heading reveal"><div className="section-label">INGREDIENT NOTES</div><h2>Simple care,<br /><em>considered.</em></h2><p>Selected ingredients, described with care.</p>
-          <figure className="ingredient-still photo-reveal"><Image className="parallax-photo" src="/images/stone-water-still-life.webp" alt="Clear water and a single green leaf on pale travertine" fill sizes="(max-width: 850px) 100vw, 34vw" loading="lazy" /></figure>
-        </div>
-        <div className="ingredient-panel">
-          <div className="ingredient-cards">{keyIngredients.map((item, i) => <article className={`ingredient-card reveal card-${i + 1}`} key={item.name}><span className="ingredient-count">0{i + 1}</span><h3>{item.name}</h3><p>{item.benefit}</p><span className="card-rule" /></article>)}</div>
-          <figure className="botanical-still photo-reveal"><Image className="parallax-photo" src="/images/botanical-still-life.webp" alt="Fresh green leaves and white flowers resting on warm stone" fill sizes="(max-width: 850px) 100vw, 58vw" loading="lazy" /></figure>
-        </div>
+      <section className="v2-second-derm section-pad" aria-labelledby="derm-title">
+        <div className="v2-section-head"><div><p className="eyebrow">A thoughtful routine</p><h2 id="derm-title">Let your skin set <em>the pace.</em></h2></div><p className="v2-section-lead">A few steady habits can make everyday skin care easier to follow.</p></div>
+        <div className="v2-derm-grid"><div className="v2-routine-note"><p>Introduce new products one at a time, keep your routine comfortable, and give your skin time to adjust. If you have a persistent skin concern, ask a qualified professional for advice.</p><span>Everyday skin care note · Soothe Studio</span></div></div>
       </section>
-<section className="intro section-pad" id="benefits">
+
+      <section className="v2-editorial-strip" aria-label="Product details"><span>Daily gel-cream</span><span>50 ml</span><span>Morning + evening</span><span>Razorpay checkout</span></section>
+
+      <section className="v2-videos-section section-pad" aria-labelledby="ugc-title">
+        <div className="v2-section-head"><div><p className="eyebrow">From our community</p><h2 id="ugc-title">Real routines, <em>real people.</em></h2></div><p className="v2-section-lead">Customer videos shared with permission.</p></div>
+        <div className="v2-video-grid">{[1,2,3,4].map((n) => <article className="v2-video-card" key={n}><div className="v2-video-frame"><video src={`/videos/ugc-${n}.mp4`} poster={`/videos/ugc-${n}-poster.jpg`} controls playsInline preload="none" aria-label={`Customer skincare routine video ${n}`} /></div><div className="v2-video-caption"><h3>Community routine</h3><p>Shared with permission</p></div></article>)}</div>
+      </section>
+
+      <section className="v2-reviews-section section-pad" aria-labelledby="reviews-title">
+        <div className="v2-section-head"><div><p className="eyebrow">Routine snapshots</p><h2 id="reviews-title">Skin stories, <em>in progress.</em></h2></div><p className="v2-section-lead">Customer photos are personal snapshots. Results and routines differ for every person.</p></div>
+        <div className="v2-review-photo-grid">{[1,2,3,4,5].map((n) => <article key={n}><div className="v2-review-before-after"><figure><Image src={`/images/testimonials/t${n}-before.png`} alt={`Customer photo before using the product, image ${n}`} width={400} height={400}/><figcaption>Before</figcaption></figure><figure><Image src={`/images/testimonials/t${n}-after.png`} alt={`Customer photo after using the product, image ${n}`} width={400} height={400}/><figcaption>After</figcaption></figure></div><p>Customer before and after photos, shared with permission.</p></article>)}</div>
+      </section>
+
+      <section className="intro section-pad" id="benefits">
         <div className="intro-content reveal">
-          <p className="eyebrow">A thoughtful balance</p>
-          <h2>Three ways to care.<br /><em>One quiet ritual.</em></h2>
-          <p>345 brings together ingredient groupings for blemish relief, nourishment and soothing care in a lightweight daily moisturiser.</p>
-          <div className="v2-benefits-mini">
-            {keyBenefits.map((benefit) => (
-              <div key={benefit.title}>
-                <strong>{benefit.title}</strong>
-                <span>{benefit.detail}</span>
-              </div>
-            ))}
-          </div>
+          <p className="eyebrow">Made for an everyday routine</p>
+          <h2>Simple care,<br /><em>well considered.</em></h2>
+          <p>A moisturiser with a light gel-cream feel, useful ingredient notes and a place in a simple morning or evening routine.</p>
+          <div className="v2-benefit-grid">{keyBenefits.map((benefit, i) => <article key={benefit.title}><span>0{i + 1}</span><strong>{benefit.title}</strong><p>{benefit.detail}</p></article>)}</div>
         </div>
         <div className="intro-visual photo-reveal">
-          <p className="section-label">THE 3 · 4 · 5 CONCEPT</p>
+          <p className="section-label">PRODUCT DETAILS</p>
           <Image
             className="intro-photo"
             src={stock.backPhoto || stock.frontPhoto || "/images/testimonials/benefits-showcase.png"}
@@ -214,10 +222,17 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         </div>
         <span className="intro-mark" aria-hidden="true">345</span>
       </section>
-      <section className="ritual-section section-pad" id="ritual">
-        <div className="ritual-heading reveal"><div className="section-label">THE RITUAL</div><h2>Three simple <em>steps.</em></h2><p>Use morning and night.</p></div>
-        <ol className="ritual-steps">{["Cleanse", "Prep with toner or serum (optional)", "Apply and gently massage until absorbed"].map((step, i) => <li className="reveal" key={step}><span className="ritual-dot" aria-hidden="true" /><span className="step-no">0{i + 1}</span><h3>{step}</h3></li>)}</ol>
+
+      <section className="ingredients-section section-pad" id="ingredients">
+        <div className="ingredients-heading reveal"><div className="section-label">INGREDIENT NOTES</div><h2>Simple care,<br /><em>considered.</em></h2><p>Selected ingredients, described with care.</p>
+          <figure className="ingredient-still photo-reveal"><Image className="parallax-photo" src="/images/stone-water-still-life.webp" alt="Clear water and a single green leaf on pale travertine" fill sizes="(max-width: 850px) 100vw, 34vw" loading="lazy" /></figure>
+        </div>
+        <div className="ingredient-panel">
+          <div className="ingredient-cards">{keyIngredients.map((item, i) => <article className={`ingredient-card reveal card-${i + 1}`} key={item.name}><span className="ingredient-count">0{i + 1}</span><h3>{item.name}</h3><p>{item.benefit}</p><span className="card-rule" /></article>)}</div>
+          <figure className="botanical-still photo-reveal"><Image className="parallax-photo" src="/images/botanical-still-life.webp" alt="Fresh green leaves and white flowers resting on warm stone" fill sizes="(max-width: 850px) 100vw, 58vw" loading="lazy" /></figure>
+        </div>
       </section>
+
       <section className="skin-section section-pad">
         <figure className="skin-art v2-howto-video photo-reveal">
           <video
@@ -239,42 +254,35 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         </div>
       </section>
 
-      <section className="v2-sourcing section-pad" aria-labelledby="sourcing-title">
-        <div className="v2-sourcing-copy reveal"><p className="eyebrow">Seoul se aap tak</p><h2 id="sourcing-title">A little Korean <em>skincare ritual.</em></h2><p>Dr. Althea is a Korean skincare brand. We’re an independent retailer in India; check the pack and seller details here, and contact us if you’d like a sourcing or batch detail confirmed before ordering.</p><Link className="text-link" href="/policies/contact">Ask us about this product</Link></div>
-        <div className="v2-sourcing-stamp"><span>FROM K-BEAUTY</span><strong>345</strong><span>TO YOUR DAILY ROUTINE</span></div>
+      <section className="ritual-section section-pad" id="ritual">
+        <div className="ritual-heading reveal"><div className="section-label">THE RITUAL</div><h2>Three simple <em>steps.</em></h2><p>Use morning and night.</p></div>
+        <ol className="ritual-steps">{["Cleanse", "Prep with toner or serum (optional)", "Apply and gently massage until absorbed"].map((step, i) => <li className="reveal" key={step}><span className="ritual-dot" aria-hidden="true" /><span className="step-no">0{i + 1}</span><h3>{step}</h3></li>)}</ol>
       </section>
+
+      <section className="v2-sourcing section-pad" aria-labelledby="sourcing-title">
+        <div className="v2-sourcing-copy reveal"><p className="eyebrow">From product page to doorstep</p><h2 id="sourcing-title">A clear path to <em>your routine.</em></h2><p>We keep each step simple: review the product and seller details, place your order through secure checkout, then follow the delivery information shared for your location.</p><Link className="text-link" href="/policies/shipping">Read delivery details</Link></div>
+        <ol className="v2-order-steps"><li><span>01</span><strong>Choose</strong><p>Review the product, size and seller.</p></li><li><span>02</span><strong>Checkout</strong><p>Confirm your delivery details and pay securely.</p></li><li><span>03</span><strong>Receive</strong><p>Use the delivery updates to follow your order.</p></li></ol>
+      </section>
+
       <section className="v2-founder section-pad" aria-labelledby="founder-title">
         <div><p className="eyebrow">A note from Soothe Studio</p><h2 id="founder-title">Care should feel <em>clear and considered.</em></h2></div>
         <div><p>Soothe Studio is an independent retailer of Dr. Althea products. We want it to be easy to understand what you’re buying, who fulfils your order, and how to reach us if you need help.</p><span className="v2-founder-signoff">Soothe Studio · Gurugram</span></div>
       </section>
 
-      <section className="v2-videos-section section-pad" aria-labelledby="ugc-title">
-        <div className="v2-section-head"><div><p className="eyebrow">From our community</p><h2 id="ugc-title">Real routines, <em>real people.</em></h2></div><p className="v2-section-lead">Customer videos shared with permission.</p></div>
-        <div className="v2-video-grid">{[1,2,3,4].map((n) => <article className="v2-video-card" key={n}><div className="v2-video-frame"><video src={`/videos/ugc-${n}.mp4`} poster={`/videos/ugc-${n}-poster.jpg`} controls playsInline preload="none" aria-label={`Customer skincare routine video ${n}`} /></div><div className="v2-video-caption"><h3>Community routine</h3><p>Shared with permission</p></div></article>)}</div>
+      <section className="v2-ratings-summary section-pad" aria-labelledby="ratings-title">
+        <div><p className="eyebrow">Customer reviews</p><h2 id="ratings-title">Good care starts with <em>real experiences.</em></h2></div>
+        <div className="v2-ratings-note"><span aria-hidden="true">✳</span><p>We don’t display star scores or review counts without verified buyer feedback. For product questions before ordering, our support team is here to help.</p><a className="text-link" href={`mailto:${seller.supportEmail}`}>Contact {seller.supportEmail}</a></div>
       </section>
-
-
-
-
-
-
-
 
       <section className="v2-comparison section-pad" aria-labelledby="comparison-title">
         <div className="v2-section-head reveal"><div><p className="eyebrow">A clearer way to shop</p><h2 id="comparison-title">Details that <em>matter.</em></h2></div><p className="v2-section-lead">A quick checklist for comparing skincare listings before checkout.</p></div>
         <div className="v2-table-wrap"><table><thead><tr><th scope="col">Before you order</th><th scope="col">Soothe Studio</th><th scope="col">Other sellers</th></tr></thead><tbody><tr><th scope="row">Product and size</th><td>Dr. Althea · 50 ml</td><td>Check the listing</td></tr><tr><th scope="row">Seller identity</th><td>Named retailer and support contacts</td><td>Check seller details</td></tr><tr><th scope="row">Delivery estimate</th><td>Shown above and in shipping policy</td><td>Check delivery terms</td></tr><tr><th scope="row">Returns and help</th><td>See current policies before ordering</td><td>Read each seller’s policy</td></tr></tbody></table></div>
       </section>
 
-      <section className="v2-reviews-section section-pad" aria-labelledby="reviews-title">
-        <div className="v2-section-head"><div><p className="eyebrow">Customer notes</p><h2 id="reviews-title">What people are <em>saying.</em></h2></div><p className="v2-section-lead">Read the experiences shared by customers who have tried the cream.</p></div>
-        <div className="v2-review-photo-grid">{[1,2,3,4,5].map((n) => <article key={n}><div className="v2-review-before-after"><figure><Image src={`/images/testimonials/t${n}-before.png`} alt={`Customer photo before using the product, image ${n}`} width={400} height={400}/><figcaption>Before</figcaption></figure><figure><Image src={`/images/testimonials/t${n}-after.png`} alt={`Customer photo after using the product, image ${n}`} width={400} height={400}/><figcaption>After</figcaption></figure></div><p>Customer before and after photos, shared with permission.</p></article>)}</div>
+      <section className="v2-expert-note section-pad" aria-labelledby="expert-note-title">
+        <div><p className="eyebrow">A thoughtful skin routine</p><h2 id="expert-note-title">Let your skin set <em>the pace.</em></h2></div>
+        <div><p>Ingredient lists can help you understand a product, but your skin’s comfort matters too. Introduce new skincare gradually, keep the rest of your routine familiar, and ask a qualified professional for advice about a skin concern.</p><span>Everyday guidance · Soothe Studio</span></div>
       </section>
-
-      <section className="v2-second-derm section-pad" aria-labelledby="derm-title">
-        <div className="v2-section-head"><div><p className="eyebrow">Dermatologist perspective</p><h2 id="derm-title">A considered view on <em>skin care.</em></h2></div><p className="v2-section-lead">A perspective shared on the product page.</p></div>
-        <div className="v2-derm-grid"><figure><Image src="/images/testimonials/dr-meera-iyer.jpg" alt="Dr. Meera Iyer, Dermatologist" width={600} height={700}/><blockquote>“As a dermatologist, I see patients every week who cleared their acne and then spent the next six months hiding behind foundation because the dark spots refused to budge. The 345 Relief Cream is the first daily moisturizer I recommend for exactly this stage: it fades the marks and repairs the skin at the same time, without adding any irritation. My patients stop reaching for the concealer. That is when I know something is working.”</blockquote><figcaption><strong>Dr. Meera Iyer</strong><span>Dermatologist</span></figcaption></figure></div>
-      </section>
-
 
       <section className="faq-section section-pad v2-early-faq" id="faq">
         <div className="faq-heading reveal">
@@ -283,6 +291,10 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
           <p>Clear answers for adding 345 Relief Cream to your routine.</p>
         </div>
         <div className="faq-list">{faqs.map((item) => <details className="faq-item" key={item.q}><summary>{item.q}<span aria-hidden="true" /></summary><p>{item.a}</p></details>)}</div>
+      </section>
+      <section className="v2-care-promise section-pad" aria-labelledby="care-promise-title">
+        <p className="eyebrow">Care beyond the product</p><h2 id="care-promise-title">A calmer way to <em>shop skincare.</em></h2>
+        <div className="v2-care-points"><article><span>01</span><strong>Take your time</strong><p>Compare the details and policies before deciding.</p></article><article><span>02</span><strong>Ask us directly</strong><p>We’ll help with product, order and delivery questions.</p></article><article><span>03</span><strong>Keep it simple</strong><p>Choose a routine that feels comfortable for you.</p></article></div>
       </section>
       <section className="soothe-newsletter section-pad" aria-labelledby="newsletter-title"><div><p className="eyebrow">Beauty · Care · You</p><h2 id="newsletter-title">A little more<br /><em>care in your inbox.</em></h2></div><form action={`mailto:${seller.supportEmail}`} method="post" encType="text/plain"><label htmlFor="newsletter-email">Email address</label><div><input type="email" id="newsletter-email" name="email" required placeholder="you@example.com"/><button type="submit">Sign up</button></div></form></section>
       <section className="final-cta" id="buy-options">

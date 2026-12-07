@@ -13,7 +13,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const quantity = parseQuantity((await searchParams).quantity);
   const keyId = process.env.RAZORPAY_KEY_ID?.trim().replace(/^['"]|['"]$/g, "") || "";
   const offer = await getStorefrontOffer().catch(() => null);
-  const enabled = keyId.startsWith("rzp_test_") && Boolean(process.env.RAZORPAY_KEY_SECRET) && Boolean(offer?.razorpayEnabled);
+  const enabled = Boolean(keyId && process.env.RAZORPAY_KEY_SECRET && offer?.razorpayEnabled);
 
   return <main className="checkout-rebuild">
     <header className="checkout-rebuild-header"><Link href="/" className="soothe-checkout-logo" aria-label="Soothe Studio home"><Image src="/brand/soothe-studio-logo.png" alt="Soothe Studio · Beauty, Care, You" width={112} height={75}/></Link><span>Secure checkout</span><Link href="/" className="checkout-rebuild-back">Back to store</Link></header>

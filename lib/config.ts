@@ -1,6 +1,6 @@
 export const STORE_NAME = "Soothe Studio";
-// Test price only. Replace with the verified selling price before using live keys.
-export const UNIT_PRICE_PAISE = 100;
+// Set this to the verified live selling price in paise before accepting payments.
+export const UNIT_PRICE_PAISE = 169900;
 export const SHIPPING_PAISE = 0;
 export const MAX_QUANTITY = 5;
-export const TEST_PRICE_ONLY = true;
+export const TEST_PRICE_ONLY = false;

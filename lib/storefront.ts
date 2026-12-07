@@ -22,7 +22,10 @@ export const storefrontLive = localRazorpayTest || (process.env.STOREFRONT_LIVE?
   (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production"));
 
 export function toStorefrontOffer(settings: StoreConfig): StorefrontOffer {
-  const testKeyAllowed = !TEST_PRICE_ONLY || Boolean(process.env.RAZORPAY_KEY_ID?.trim().startsWith("rzp_test_"));
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim().replace(/^["']|["']$/g, "") || "";
+  const livePriceAllowed = !TEST_PRICE_ONLY || keyId.startsWith("rzp_test_");
+  const validKeyMode = keyId.startsWith("rzp_test_") || keyId.startsWith("rzp_live_");
+  const testKeyAllowed = livePriceAllowed && validKeyMode;
   const unitPricePaise = testKeyAllowed ? UNIT_PRICE_PAISE : null;
   const shippingPaise = SHIPPING_PAISE;
   const compareAtPaise = null;
@@ -31,7 +34,7 @@ export function toStorefrontOffer(settings: StoreConfig): StorefrontOffer {
     unitPricePaise,
     compareAtPaise,
     shippingPaise,
-    razorpayEnabled: storefrontLive && (localRazorpayTest || settings.razorpayEnabled) && testKeyAllowed && Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET),
+    razorpayEnabled: storefrontLive && (localRazorpayTest || settings.razorpayEnabled) && testKeyAllowed && Boolean(keyId && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET),
     currency: settings.currency,
   };
 }

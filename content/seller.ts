@@ -1,12 +1,12 @@
 export const seller = {
   name: "Soothe Studio",
-  legalName: "Kawaldeep Singh",
+  legalName: "Karan Singh",
   businessAddress: "",
-  supportEmail: "kawaldeep8395@gmail.com",
-  supportPhone: "+91 7827608395",
-  grievanceName: "Kawaldeep Singh",
+  supportEmail: "support@soothestudio.in",
+  supportPhone: "+91 9998556374",
+  grievanceName: "Karan Singh",
   grievanceEmail: "kabumehra92@gmail.com",
-  grievancePhone: "+91 7827608395",
+  grievancePhone: "+91 9998556374",
 };
 
 export const stock = {

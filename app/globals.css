@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root{--cream:#f6f1e9;--sand:#e9ddcb;--sage:#8fa27e;--forest:#1f3a2a;--ink:#1a1a1a;--line:rgba(31,58,42,.2);--page-pad:clamp(1.25rem,6.4vw,7.5rem)}
+:root{--cream:#FFFFFF;--sand:#F5F4F4;--sage:#B23A5C;--forest:#17131C;--ink:#17131C;--line:#E5E1E2;--page-pad:clamp(1.25rem,6.4vw,7.5rem);--raspberry:#B23A5C;--burgundy:#B23A5C;--wine-black:#111014;--blush:#F5F4F4;--warm-cream:#FFFFFF;--soft-rose-line:#E5E1E2}
 *{box-sizing:border-box}
 html{scroll-behavior:auto;scroll-padding-top:6.5rem}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--font-inter),Arial,sans-serif;font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased}

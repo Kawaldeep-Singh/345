@@ -1,6 +1,16 @@
 # Storefront V2
 
-Independent skincare storefront for Dr. Althea 345 Relief Cream. **Stillroom Skincare** is an editable working name for the private preview.
+Independent skincare storefront for Dr. Althea 345 Relief Cream. **Soothe Studio** is the independent retailer. Brand assets and verified product/legal details belong in the paths below.
+
+## Soothe Studio setup
+
+- Install and run locally: `npm ci`, then `npm run dev`. Type check with `npm run typecheck`; build with `npm run build`.
+- Store name is in `lib/config.ts` and `content/seller.ts`. Seller/contact details and delivery/return policies are in `content/seller.ts`.
+- Set the verified price in paise in `lib/config.ts` before live sales. The current ₹1 amount is test-only; keep test keys while `TEST_PRICE_ONLY` is true.
+- Product packshot and page imagery are under `public/images/`. The supplied logo image is in `public/brand/soothe-studio-logo.png`; add SVG variants under `public/brand/` only when provided.
+- Product claims and their confirmation TODOs are in `content/brand-facts.md`. Retailer authorization status is in `content/legal.ts`; leave it false until written proof and its source are added.
+- Reviews are currently empty in `content/reviews.json`; ratings and review cards stay hidden until real, sourced reviews are provided.
+- Policy text and support contact details are in `content/seller.ts` and `app/policies/[slug]/page.tsx`.
 
 ## Preview
 

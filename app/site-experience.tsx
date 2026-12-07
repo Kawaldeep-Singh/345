@@ -7,18 +7,14 @@ import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
-  customerReviews,
-  dermatologists,
   faqs,
   ingredientGroups,
   keyBenefits,
   keyIngredients,
-  reviewSummary,
-  transformations,
-  ugcVideos,
 } from "@/content/brand-data";
-import { fulfilment, previewPricePaise, seller, stock } from "@/content/seller";
+import { fulfilment, seller, stock } from "@/content/seller";
 import { formatMoney, PRODUCT_NAME, type StorefrontOffer } from "@/lib/store";
+import { UNIT_PRICE_PAISE } from "@/lib/config";
 import ProductPrice from "./product-price";
 import ProductGallery from "./product-gallery";
 
@@ -28,13 +24,14 @@ type SiteExperienceProps = {
 };
 
 export default function SiteExperience({ offer, preview }: SiteExperienceProps) {
-  const price = offer?.unitPricePaise ?? (preview ? previewPricePaise : null);
+  const price = offer?.unitPricePaise ?? UNIT_PRICE_PAISE;
   const compareAt = preview ? null : offer?.compareAtPaise ?? null;
   const checkoutLabel = preview ? "Preview checkout" : "Continue to checkout";
   const [quantity, setQuantity] = useState(1);
   const checkoutHref = `/checkout?quantity=${quantity}`;
   const subtotal = price === null ? null : price * quantity;
   const [solidNav, setSolidNav] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
   const [activeGroup, setActiveGroup] = useState(0);
   const [playingVideo, setPlayingVideo] = useState<string | null>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
@@ -77,10 +74,10 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
     lenis.on("scroll", () => ScrollTrigger.update());
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(".hero-copy > *", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, stagger: 0.12, ease: "power3.out", delay: 0.2 });
-      gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) => gsap.fromTo(el, { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 82%", once: true } }));
+      gsap.fromTo(".hero-copy", { y: 16, opacity: 0.78 }, { y: 0, opacity: 1, duration: 0.85, ease: "power3.out", delay: 0.15 });
+      gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) => gsap.fromTo(el, { y: 20 }, { y: 0, duration: 0.75, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 82%", once: true } }));
       gsap.utils.toArray<HTMLElement>(".photo-reveal").forEach((frame) => {
-        gsap.fromTo(frame, { y: 28, opacity: 0, scale: 0.985 }, { y: 0, opacity: 1, scale: 1, duration: 1.15, ease: "power3.out", scrollTrigger: { trigger: frame, start: "top 84%", once: true } });
+        gsap.fromTo(frame, { y: 20, scale: 0.99 }, { y: 0, scale: 1, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: frame, start: "top 84%", once: true } });
         const photo = frame.querySelector<HTMLElement>(".parallax-photo");
         if (photo) gsap.to(photo, { yPercent: -5, scale: 1.07, ease: "none", scrollTrigger: { trigger: frame, start: "top bottom", end: "bottom top", scrub: 0.8 } });
       });
@@ -105,48 +102,44 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
   }, []);
 
   return <>
-    <header className={`site-nav v2-nav ${solidNav ? "is-solid" : ""}`}>
-      <Link className="wordmark" href="/" aria-label={`${seller.name} home`}>{seller.name}</Link>
+    <div className="soothe-announcement">Free shipping on every order · Secure payments by Razorpay</div>
+    <header className={`site-nav v2-nav soothe-header ${solidNav ? "is-solid" : ""}`}>
+      <Link className="soothe-logo-link" href="/" aria-label={`${seller.name} home`}><Image src="/brand/soothe-studio-logo.png" alt="Soothe Studio · Beauty, Care, You" width={132} height={88} priority /></Link>
       <nav className="desktop-nav" aria-label="Main navigation">
         <a href="#product-gallery-image">Product</a>
-        <a href="#benefits">Benefits</a>
-        <a href="#ritual">How to use</a>
-        <a href="#reviews">Reviews</a>
-        <a href="#sourcing-title">Sourcing</a>
+        <a href="#ingredients">Ingredients</a>
+        <a href="#ritual">Routine</a>
         <a href="#faq">FAQ</a>
+        <a href={`mailto:${seller.supportEmail}`}>Contact</a>
       </nav>
-      <Link className="nav-buy" href={checkoutHref}>{checkoutLabel}</Link>
+      <button className="soothe-cart-button" type="button" aria-label={`Open bag, ${quantity} items`} onClick={() => setCartOpen(true)}>Bag <span>{quantity}</span></button>
+      <Link className="nav-buy" href={checkoutHref}>{preview ? checkoutLabel : "Buy now"}</Link>
     </header>
+    {cartOpen && <div className="soothe-cart-backdrop" role="presentation" onClick={() => setCartOpen(false)}><aside className="soothe-cart-drawer" role="dialog" aria-modal="true" aria-label="Your bag" onClick={event => event.stopPropagation()}><button type="button" className="soothe-cart-close" onClick={() => setCartOpen(false)} aria-label="Close bag">×</button><p className="eyebrow">Your bag</p><h2>One daily ritual.</h2><div className="soothe-cart-item"><Image src="/images/pack.png" alt="Dr. Althea 345 Relief Cream" width={72} height={88}/><div><strong>Dr. Althea 345 Relief Cream</strong><span>50 ml · Qty {quantity}</span><b>{formatMoney(price * quantity)}</b></div></div><Link className="button button-dark" href={checkoutHref}>Go to checkout</Link></aside></div>}
 
     <main id="top">
-      <section className="hero v2-hero" aria-labelledby="hero-title">
-        <nav className="v2-breadcrumb" aria-label="Breadcrumb">
-          <Link href="/">Home</Link><span aria-hidden="true">/</span><span>Dr. Althea 345 Relief Cream</span>
-        </nav>
+      <section className="hero v2-hero soothe-hero" aria-labelledby="hero-title">
         <ProductGallery />
         <div className="hero-copy">
           <div className="v2-product-heading">
-            <p className="eyebrow">Dr. Althea &middot; 50 ml</p>
-            <a href="#reviews" className="v2-rating-pill" aria-label={`Rated ${reviewSummary.average} out of 5 across ${reviewSummary.totalCount} reviews`}>
-              <span aria-hidden="true">★★★★★</span>
-              <strong>{reviewSummary.average}</strong>
-              <span>({reviewSummary.totalCount} reviews)</span>
-            </a>
+            <p className="eyebrow"><span className="soothe-sparkle" aria-hidden="true">✦</span> Dr. Althea &middot; 50 ml <span className="soothe-hero-tagline">BEAUTY • CARE • YOU</span></p>
             {preview && <span className="v2-preview-label">Store preview</span>}
           </div>
           <h1 id="hero-title">345 <em>Relief</em> Cream</h1>
           <p className="hero-subtitle">A light daily gel-cream for a hydrated, comfortable-feeling skin barrier.</p>
           <ul className="v2-product-highlights">
             <li>Lightweight moisture for everyday use</li>
-            <li>Made with niacinamide, panthenol &amp; ceramide NP</li>
+            <li>Made with niacinamide, panthenol and ceramide NP</li>
             <li>For morning and evening routines</li>
-            <li>50 ml Dr. Althea product</li>
           </ul>
           <div className="v2-set-picker" aria-label="Choose a set">
             <span className="v2-set-label">Choose your set</span>
-            <div className="is-selected"><strong>Cream</strong><span>50 ml · current product</span></div>
-            <div className="is-unavailable"><strong>Mist</strong><span>Coming soon</span></div>
-            <div className="is-unavailable"><strong>Bundle</strong><span>Coming soon</span></div>
+            <button type="button" className="is-selected" aria-pressed="true"><span className="v2-set-card-top"><strong>Cream</strong><span className="v2-set-check" aria-hidden="true">✓</span></span><span className="v2-set-card-meta">50 ml · Current product</span></button>
+            <button type="button" className="is-unavailable" disabled><span className="v2-set-card-top"><strong>Mist</strong></span><span className="v2-set-card-meta"><span className="v2-set-soon">Coming soon</span></span></button>
+            <button type="button" className="is-unavailable" disabled><span className="v2-set-card-top"><strong>Bundle</strong></span><span className="v2-set-card-meta"><span className="v2-set-soon">Coming soon</span></span></button>
+          </div>
+          <div className="soothe-quantity-sets" aria-label="Choose quantity">
+            {[1, 2, 3].map((count) => <button key={count} type="button" className={quantity === count ? "is-selected" : ""} aria-pressed={quantity === count} onClick={() => setQuantity(count)}><strong>{count} {count === 1 ? "tube" : "tubes"}</strong><span>{formatMoney(price * count)}</span></button>)}
           </div>
           <ProductPrice price={price} compareAt={compareAt} preview={preview} />
           <div className="v2-purchase-row">
@@ -164,20 +157,18 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
             </div>
           </div>
           <Link className="button button-dark v2-buy-button" href={checkoutHref}>
-            {checkoutLabel}<span aria-hidden="true">↗</span>
+            {preview ? checkoutLabel : "Buy now"}<span aria-hidden="true">↗</span>
           </Link>
-          <p className="v2-seller-line">Sold and fulfilled by <strong>{seller.name}</strong>, an independent retailer.</p>
-          <div className="v2-buying-details">
-            <div><span>Payment</span><strong>{preview ? "Razorpay online checkout" : offer?.razorpayEnabled ? "Secure online checkout" : "Currently unavailable"}</strong></div>
-            <div><span>Shipping</span><strong>{preview || offer?.shippingPaise == null ? "To be confirmed" : offer.shippingPaise === 0 ? "Free" : formatMoney(offer.shippingPaise)}</strong></div>
-            {fulfilment.deliveryEstimate && <div><span>Delivery estimate</span><strong>{fulfilment.deliveryEstimate}</strong></div>}
+          <p className="v2-razorpay-note">Secured by Razorpay · UPI, cards, netbanking</p>
+          <p className="v2-seller-line">Sold and fulfilled by <strong>Soothe Studio</strong>, an independent retailer.</p>
+          <div className="soothe-product-accordions">
+            <details><summary>Payment · Razorpay</summary><p>Pay securely with Razorpay (UPI, cards, netbanking, wallets).</p></details>
+            <details><summary>Shipping · Free</summary><p>Free shipping on every order. Estimated delivery within 5 days of order confirmation; timing may vary by destination and courier.</p></details>
+            <details><summary>Delivery estimate</summary><p>{fulfilment.deliveryEstimate || "Your delivery estimate is confirmed for your address during checkout."}</p></details>
+            <details><summary>Returns &amp; refunds</summary><p><Link href="/policies/returns">Read the current returns and refunds policy.</Link></p></details>
+            <details><summary>Ask a question</summary><p><a href={`mailto:${seller.supportEmail}`}>Email {seller.supportEmail}</a></p></details>
+            <details><summary>Authenticity &amp; pack details</summary><p>We’re an independent retailer. Contact us to confirm batch, importer or pack details before ordering.</p></details>
           </div>
-          <div className="v2-purchase-links">
-            <Link href="/policies/shipping">Delivery details</Link>
-            <Link href="/policies/returns">Returns & refunds</Link>
-            <Link href="/policies/contact">Ask a question</Link>
-          </div>
-          <aside className="v2-authenticity-note"><span aria-hidden="true">✳</span><div><strong>Authenticity &amp; pack details</strong><p>Review the seller and pack information before checkout. Contact us if you need an authenticity, importer or batch detail confirmed.</p></div></aside>
         </div>
       </section>
       <section className="v2-quick-answers section-pad" aria-labelledby="quick-answers-title">
@@ -188,83 +179,10 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
           <article><span>03</span><h3>What skin types?</h3><p>The product brief describes it for all skin types, including sensitive and acne-prone skin. Patch test if your skin is reactive.</p></article>
         </div>
       </section>
-      <section className="v2-expert-quote section-pad" aria-label="Dermatologist perspective">
-        <p className="eyebrow">A dermatologist’s perspective</p><blockquote>“{dermatologists[0].quote}”</blockquote><p className="v2-quote-attribution">{dermatologists[0].name} <span>· {dermatologists[0].role}</span></p>
-      </section>
+
       <section className="v2-editorial-strip" aria-label="Product highlights"><span>Dr. Althea</span><span>345 ingredient concept</span><span>50 ml</span><span>AM + PM routine</span></section>
-      <section className="v2-videos-section section-pad" id="videos" aria-labelledby="videos-title">
-        <div className="v2-section-head reveal">
-          <div>
-            <p className="eyebrow">Real routines &amp; texture</p>
-            <h2 id="videos-title">What people <em>are saying.</em></h2>
-          </div>
-          <p className="v2-section-lead">Watch real customer clips showing texture, absorption, and daily barrier care.</p>
-        </div>
-        <div className="v2-video-grid">
-          {ugcVideos.map((item) => {
-            const isPlaying = playingVideo === item.id;
-            return (
-              <article className="v2-video-card reveal" key={item.id}>
-                <div className="v2-video-frame">
-                  <video
-                    ref={(el) => { videoRefs.current[item.id] = el; }}
-                    src={item.src}
-                    poster={item.poster}
-                    playsInline
-                    preload="metadata"
-                    controls={isPlaying}
-                    onEnded={() => setPlayingVideo((current) => (current === item.id ? null : current))}
-                    onPause={() => setPlayingVideo((current) => (current === item.id ? null : current))}
-                  />
-                  {!isPlaying && (
-                    <button
-                      type="button"
-                      className="v2-video-play"
-                      aria-label={`Play video: ${item.title}`}
-                      onClick={() => toggleVideo(item.id)}
-                    >
-                      <span aria-hidden="true">▶</span>
-                    </button>
-                  )}
-                </div>
-                <div className="v2-video-caption">
-                  <h3>{item.title}</h3>
-                  <p>{item.subtitle}</p>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-      <section className="v2-reviews-section section-pad" id="stories" aria-labelledby="reviews-title">
-        <div className="v2-section-head reveal">
-          <div>
-            <p className="eyebrow">Real routines &amp; customer stories</p>
-            <h2 id="reviews-title">What people <em>are saying.</em></h2>
-          </div>
-        </div>
 
-        <div className="v2-transformations-grid">
-          {transformations.map((story) => (
-            <article className="v2-transformation-card reveal" key={story.name}>
-              <div className="v2-before-after">
-                <figure>
-                  <Image src={story.before} alt={`${story.name} before using 345 Relief Cream`} fill sizes="(max-width: 850px) 45vw, 220px" />
-                </figure>
-                <figure>
-                  <Image src={story.after} alt={`${story.name} after using 345 Relief Cream`} fill sizes="(max-width: 850px) 45vw, 220px" />
-                </figure>
-              </div>
-              <div className="v2-transformation-body">
-                <span className="v2-concern-tag">{story.concern}</span>
-                <p className="v2-quote">&ldquo;{story.quote}&rdquo;</p>
-                <p className="v2-reviewer">{story.name}, {story.age} <span>· Verified buyer</span></p>
-              </div>
-            </article>
-          ))}
-        </div>
 
-      </section>
       <section className="concept-section" id="concept" aria-label="The 3-4-5 ingredient concept">
         <div className="concept-sticky">
           <div className="concept-heading"><p className="eyebrow">The 3 · 4 · 5 concept</p><h2>Care, in balance.</h2></div>
@@ -320,8 +238,8 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         <span className="intro-mark" aria-hidden="true">345</span>
       </section>
       <section className="ritual-section section-pad" id="ritual">
-        <div className="ritual-heading reveal"><div className="section-label">THE RITUAL</div><h2>Three simple <em>steps.</em></h2><p>Use morning and night, after cleansing.</p></div>
-        <ol className="ritual-steps">{["Cleanse and prep (toner or serum optional)", "Apply a small amount", "Gently massage until absorbed"].map((step, i) => <li className="reveal" key={step}><span className="ritual-dot" aria-hidden="true" /><span className="step-no">0{i + 1}</span><h3>{step}</h3></li>)}</ol>
+        <div className="ritual-heading reveal"><div className="section-label">THE RITUAL</div><h2>Three simple <em>steps.</em></h2><p>Use morning and night.</p></div>
+        <ol className="ritual-steps">{["Cleanse", "Prep with toner or serum (optional)", "Apply and gently massage until absorbed"].map((step, i) => <li className="reveal" key={step}><span className="ritual-dot" aria-hidden="true" /><span className="step-no">0{i + 1}</span><h3>{step}</h3></li>)}</ol>
       </section>
       <section className="skin-section section-pad">
         <figure className="skin-art v2-howto-video photo-reveal">
@@ -338,25 +256,22 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         </figure>
         <div className="skin-copy reveal">
           <div className="section-label">HOW TO USE</div>
-          <h2>For the days<br /><em>skin needs ease.</em></h2>
+          <h2>For the days <em>skin needs ease.</em></h2>
           <p>Cleanse thoroughly, layer your lightweight toner or serum, and seal your routine with an even layer of 345 Relief Cream morning and night.</p>
           <a className="text-link" href="#ritual">Explore the ritual</a>
         </div>
       </section>
 
       <section className="v2-sourcing section-pad" aria-labelledby="sourcing-title">
-        <div className="v2-sourcing-copy reveal"><p className="eyebrow">Seoul se aap tak</p><h2 id="sourcing-title">A little Korean<br /><em>skincare ritual.</em></h2><p>Dr. Althea is a Korean skincare brand. We’re an independent retailer in India; check the pack and seller details here, and contact us if you’d like a sourcing or batch detail confirmed before ordering.</p><Link className="text-link" href="/policies/contact">Ask us about this product</Link></div>
+        <div className="v2-sourcing-copy reveal"><p className="eyebrow">Seoul se aap tak</p><h2 id="sourcing-title">A little Korean <em>skincare ritual.</em></h2><p>Dr. Althea is a Korean skincare brand. We’re an independent retailer in India; check the pack and seller details here, and contact us if you’d like a sourcing or batch detail confirmed before ordering.</p><Link className="text-link" href="/policies/contact">Ask us about this product</Link></div>
         <div className="v2-sourcing-stamp"><span>FROM K-BEAUTY</span><strong>345</strong><span>TO YOUR DAILY ROUTINE</span></div>
       </section>
       <section className="v2-founder section-pad" aria-labelledby="founder-title">
-        <div><p className="eyebrow">A note from Stillroom</p><h2 id="founder-title">Care should feel<br /><em>clear and considered.</em></h2></div>
-        <div><p>Stillroom Skincare is an independent skincare retailer. We want it to be easy to understand what you’re buying, who fulfils your order, and how to reach us if you need help.</p><span className="v2-founder-signoff">Stillroom Skincare · Gurugram</span></div>
+        <div><p className="eyebrow">A note from Soothe Studio</p><h2 id="founder-title">Care should feel <em>clear and considered.</em></h2></div>
+        <div><p>Soothe Studio is an independent retailer of Dr. Althea products. We want it to be easy to understand what you’re buying, who fulfils your order, and how to reach us if you need help.</p><span className="v2-founder-signoff">Soothe Studio · Gurugram</span></div>
       </section>
 
-      <section className="v2-review-widget section-pad" id="reviews" aria-labelledby="review-widget-title">
-        <div className="v2-section-head reveal"><div><p className="eyebrow">Customer reviews</p><h2 id="review-widget-title">Notes from <em>the community.</em></h2></div><div className="v2-rating-summary"><strong>{reviewSummary.average}<span>/5</span></strong><div><span className="v2-stars" aria-label="4.9 out of 5 stars">★★★★★</span><p>{reviewSummary.totalCount} reviews · {reviewSummary.recommendPercent} recommend</p></div></div></div>
-        <div className="v2-written-reviews">{customerReviews.map((review, index) => <article className={`v2-review-card reveal ${index < 2 ? "is-featured" : ""}`} key={review.author}><div className="v2-review-meta"><span className="v2-stars" aria-label="5 out of 5 stars">★★★★★</span><span className="v2-verified-pill">{review.badge}</span></div><h3>{review.title}</h3><p>{review.body}</p><div className="v2-review-author"><span className="v2-avatar" aria-hidden="true">{review.initials}</span><div><strong>{review.author}</strong><span>Recommends this product</span></div></div></article>)}</div>
-      </section>
+
 
 
 
@@ -365,34 +280,10 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
 
       <section className="v2-comparison section-pad" aria-labelledby="comparison-title">
         <div className="v2-section-head reveal"><div><p className="eyebrow">A clearer way to shop</p><h2 id="comparison-title">Details that <em>matter.</em></h2></div><p className="v2-section-lead">A quick checklist for comparing skincare listings before checkout.</p></div>
-        <div className="v2-table-wrap"><table><thead><tr><th scope="col">Before you order</th><th scope="col">Stillroom listing</th><th scope="col">Any seller</th></tr></thead><tbody><tr><th scope="row">Product and size</th><td>Dr. Althea · 50 ml</td><td>Check the listing</td></tr><tr><th scope="row">Seller identity</th><td>Named retailer and support contacts</td><td>Check seller details</td></tr><tr><th scope="row">Delivery estimate</th><td>Shown above and in shipping policy</td><td>Check delivery terms</td></tr><tr><th scope="row">Returns and help</th><td>See current policies before ordering</td><td>Read each seller’s policy</td></tr></tbody></table></div>
+        <div className="v2-table-wrap"><table><thead><tr><th scope="col">Before you order</th><th scope="col">Soothe Studio</th><th scope="col">Other sellers</th></tr></thead><tbody><tr><th scope="row">Product and size</th><td>Dr. Althea · 50 ml</td><td>Check the listing</td></tr><tr><th scope="row">Seller identity</th><td>Named retailer and support contacts</td><td>Check seller details</td></tr><tr><th scope="row">Delivery estimate</th><td>Shown above and in shipping policy</td><td>Check delivery terms</td></tr><tr><th scope="row">Returns and help</th><td>See current policies before ordering</td><td>Read each seller’s policy</td></tr></tbody></table></div>
       </section>
 
-      <section className="v2-second-derm section-pad" aria-labelledby="second-derm-title"><div className="v2-section-head reveal"><div><p className="eyebrow">Clinical perspective</p><h2 id="second-derm-title">A considered <em>approach.</em></h2></div><p className="v2-section-lead">An ingredient-led look at daily hydration and barrier care.</p></div>
-        <div className="v2-derm-block">
-          <div className="v2-derm-header reveal">
-            <p className="eyebrow">Clinical perspective</p>
-            <h3>Recommended by dermatologists</h3>
-          </div>
-          <div className="v2-derm-grid">
-            {dermatologists.filter((doc) => doc.name !== "Dr. Priya Shetty").map((doc) => (
-              <article className="v2-derm-card reveal" key={doc.name}>
-                <div className="v2-derm-person">
-                  <div className="v2-derm-photo">
-                    <Image src={doc.image} alt={doc.name} fill sizes="64px" />
-                  </div>
-                  <div>
-                    <strong>{doc.name}</strong>
-                    <span>{doc.role} · Verified</span>
-                  </div>
-                </div>
-                <p>&ldquo;{doc.quote}&rdquo;</p>
-              </article>
-            ))}
-          </div>
-        </div>
 
-      </section>
       <section className="faq-section section-pad v2-early-faq" id="faq">
         <div className="faq-heading reveal">
           <div className="section-label">FREQUENTLY ASKED QUESTIONS</div>
@@ -401,6 +292,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         </div>
         <div className="faq-list">{faqs.map((item) => <details className="faq-item" key={item.q}><summary>{item.q}<span aria-hidden="true" /></summary><p>{item.a}</p></details>)}</div>
       </section>
+      <section className="soothe-newsletter section-pad" aria-labelledby="newsletter-title"><div><p className="eyebrow">Beauty · Care · You</p><h2 id="newsletter-title">A little more<br /><em>care in your inbox.</em></h2></div><form action={`mailto:${seller.supportEmail}`} method="post" encType="text/plain"><label htmlFor="newsletter-email">Email address</label><div><input type="email" id="newsletter-email" name="email" required placeholder="you@example.com"/><button type="submit">Sign up</button></div></form></section>
       <section className="final-cta" id="buy-options">
         <div className="cta-copy reveal">
           <h2>Add 345 to<br /><em>your routine.</em></h2>

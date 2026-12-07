@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { policyLinks, seller } from "@/content/seller";
 
 export default function StoreFooter() {
@@ -10,10 +11,11 @@ export default function StoreFooter() {
         <Link href="/policies/contact"><strong>Support</strong><span>Get help with your order</span></Link>
       </div>
       <div>
-        <Link className="wordmark" href="/">{seller.name}</Link>
-        <p>Independent skincare retailer</p>
+        <Link className="soothe-footer-logo" href="/" aria-label={`${seller.name} home`}><Image src="/brand/soothe-studio-logo.png" alt="Soothe Studio · Beauty, Care, You" width={150} height={100} /></Link>
+        <p>Soothe Studio is an independent retailer of Dr. Althea products.</p>
       </div>
       <address>
+        {seller.legalName && <strong>{seller.legalName}</strong>}
         {seller.businessAddress && <span>{seller.businessAddress}</span>}
         {seller.supportEmail && <a href={`mailto:${seller.supportEmail}`}>{seller.supportEmail}</a>}
         {seller.supportPhone && <a href={`tel:${seller.supportPhone.replace(/[^+\d]/g, "")}`}>{seller.supportPhone}</a>}

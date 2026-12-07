@@ -1,5 +1,5 @@
 export const seller = {
-  name: "Stillroom Skincare",
+  name: "Soothe Studio",
   legalName: "Kawaldeep Singh",
   businessAddress: "",
   supportEmail: "kawaldeep8395@gmail.com",

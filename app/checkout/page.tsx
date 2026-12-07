@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { policyLinks, seller } from "@/content/seller";
 import { parseQuantity } from "@/lib/quantity";
 import { getStorefrontOffer } from "@/lib/storefront";
@@ -15,13 +16,13 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const enabled = keyId.startsWith("rzp_test_") && Boolean(process.env.RAZORPAY_KEY_SECRET) && Boolean(offer?.razorpayEnabled);
 
   return <main className="checkout-rebuild">
-    <header className="checkout-rebuild-header"><Link href="/" className="wordmark">{seller.name}</Link><span>Secure checkout</span><Link href="/" className="checkout-rebuild-back">Back to store</Link></header>
+    <header className="checkout-rebuild-header"><Link href="/" className="soothe-checkout-logo" aria-label="Soothe Studio home"><Image src="/brand/soothe-studio-logo.png" alt="Soothe Studio · Beauty, Care, You" width={112} height={75}/></Link><span>Secure checkout</span><Link href="/" className="checkout-rebuild-back">Back to store</Link></header>
     <div className="checkout-rebuild-container">
-      <div className="checkout-rebuild-title"><div><p>STILLROOM SKINCARE</p><h1>Complete your order</h1></div><span>Sold and fulfilled by {seller.legalName || seller.name}</span></div>
+      <div className="checkout-rebuild-title"><div><p>SOOTHE STUDIO · BEAUTY • CARE • YOU</p><h1>Complete your order</h1></div><span>Sold and fulfilled by {seller.name}, an independent retailer.</span></div>
       <CheckoutForm initialQuantity={quantity} enabled={enabled} />
       <footer className="checkout-rebuild-policies"><nav aria-label="Checkout policies">
         {policyLinks.map(({ slug, label }) => <Link key={slug} href={`/policies/${slug}`}>{label}</Link>)}
-      </nav><small>© {new Date().getFullYear()} {seller.legalName || seller.name}</small></footer>
+      </nav><small>© {new Date().getFullYear()} Soothe Studio</small></footer>
     </div>
   </main>;
 }

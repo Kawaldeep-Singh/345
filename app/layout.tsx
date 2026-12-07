@@ -9,12 +9,13 @@ const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500"
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-inter", display: "swap" });
 export const metadata: Metadata = {
   metadataBase: siteUrl,
-  title: seller.name,
+  title: "Dr. Althea 345 Relief Cream 50ml | Soothe Studio",
+  description: "Shop Dr. Althea 345 Relief Cream 50 ml at Soothe Studio. A lightweight daily gel-cream for comfortable-feeling skin.",
   robots: indexStorefront ? undefined : { index: false, follow: false },
-  icons: { icon: "/icon", apple: "/icon" },
+  icons: { icon: "/brand/soothe-studio-logo.png", apple: "/brand/soothe-studio-logo.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#F6F1E9", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#FFFFFF", colorScheme: "light" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en-IN"><body className={`${cormorant.variable} ${inter.variable} antialiased`}>{children}</body></html>;

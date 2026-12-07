@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
-import { previewPhoto, seller, stock } from "@/content/seller";
+import { previewPhoto, stock } from "@/content/seller";
 import { indexStorefront, siteUrl } from "@/lib/site-url";
 import { PRODUCT_NAME } from "@/lib/store";
 import { getStorefrontOffer, storefrontLive } from "@/lib/storefront";
 import SiteExperience from "./site-experience";
 import StoreFooter from "./store-footer";
+import { faqs } from "@/content/brand-data";
+import { UNIT_PRICE_PAISE } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
-const productTitle = `${PRODUCT_NAME} 50 ml | ${seller.name}`;
-const description = `Explore Dr. Althea 345 Relief Cream 50 ml at ${seller.name}, an independent skincare retailer. See product details and secure online checkout.`;
+const productTitle = "Dr. Althea 345 Relief Cream 50ml | Soothe Studio";
+const description = "Shop Dr. Althea 345 Relief Cream 50 ml at Soothe Studio. A lightweight daily gel-cream for comfortable-feeling skin.";
 const shareImage = {
-  url: "/share-card",
+  url: "/images/pack.png",
   width: 1200,
   height: 630,
   type: "image/png",
-  alt: `${seller.name} storefront for Dr. Althea 345 Relief Cream 50 ml`,
+  alt: "Dr. Althea 345 Relief Cream 50 ml packshot",
 };
 
 export const metadata: Metadata = {
@@ -26,7 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "/",
-    siteName: seller.name,
+    siteName: "Soothe Studio",
     locale: "en_IN",
     title: productTitle,
     description,
@@ -42,7 +44,7 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   const offer = await getStorefrontOffer().catch(() => null);
-  const unitPricePaise = offer?.unitPricePaise ?? null;
+  const unitPricePaise = offer?.unitPricePaise ?? UNIT_PRICE_PAISE;
   const product = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -50,22 +52,27 @@ export default async function Home() {
     url: siteUrl.href,
     name: `${PRODUCT_NAME} 50 ml`,
     brand: { "@type": "Brand", name: "Dr. Althea" },
-    image: [stock.frontPhoto || previewPhoto, stock.backPhoto].filter(Boolean).map(path => new URL(path, siteUrl).href),
+    image: [new URL("/images/pack.png", siteUrl).href],
     description,
-    ...(unitPricePaise !== null && offer?.razorpayEnabled && {
-      offers: {
+    offers: {
         "@type": "Offer",
         url: siteUrl.href,
         price: (unitPricePaise / 100).toFixed(2),
-        priceCurrency: offer.currency,
-        seller: { "@type": "Organization", name: seller.legalName, url: siteUrl.href },
-      },
-    }),
+        priceCurrency: "INR",
+        seller: { "@type": "Organization", name: "Soothe Studio", url: siteUrl.href },
+    },
+  };
+  const organization = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Soothe Studio",
+    url: siteUrl.href,
+    description: "Independent retailer of Dr. Althea products.",
   };
 
   return (
     <div className="storefront-page min-h-screen">
-      {storefrontLive && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(product).replace(/</g, "\\u003c") }} />}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@graph": [organization, product, { "@type": "FAQPage", mainEntity: faqs.map(item => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })) }] }).replace(/</g, "\\u003c") }} />
       <SiteExperience offer={offer} preview={!storefrontLive} />
       <StoreFooter />
     </div>

@@ -74,7 +74,7 @@ export default function CheckoutForm({ initialQuantity, enabled }: { initialQuan
       paymentState.current = "open";
       const checkout = new window.Razorpay({
         key: order.keyId, amount: order.amount, currency: "INR", order_id: order.orderId,
-        name: "Stillroom Skincare", description: `Dr. Althea 345 Relief Cream × ${quantity}`,
+        name: "Soothe Studio", description: `Dr. Althea 345 Relief Cream × ${quantity}`,
         prefill: { name: fields.name, email: fields.email, contact: fields.phone }, theme: { color: "#1F3A2A" },
         modal: { ondismiss: () => { if (paymentState.current !== "verifying") setBusy(false); if (paymentState.current === "open") setMessage("Payment window closed. You have not been charged for a completed order."); if (paymentState.current !== "verifying") paymentState.current = "idle"; } },
         handler: async reply => {
@@ -83,7 +83,7 @@ export default function CheckoutForm({ initialQuantity, enabled }: { initialQuan
             const verified = await fetch("/api/razorpay/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderNumber: order.orderNumber, ...reply }) });
             const result = await verified.json();
             if (!verified.ok || result.ok !== true) throw new Error(result.error || "Payment confirmation is delayed.");
-            sessionStorage.setItem(`stillroom-order:${order.orderNumber}`, JSON.stringify({
+            sessionStorage.setItem(`soothe-studio-order:${order.orderNumber}`, JSON.stringify({
               orderNumber: order.orderNumber, name: fields.name, email: fields.email, phone: fields.phone,
               address: [fields.line1, fields.line2, fields.city, fields.state, fields.pin, "India"].filter(Boolean).join(", "),
               quantity, amount: result.amount, paymentId: result.paymentId,

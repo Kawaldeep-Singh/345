@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: "Dr. Althea 345 Relief Cream 50ml | Soothe Studio",
   description: "Shop Dr. Althea 345 Relief Cream 50 ml at Soothe Studio. A lightweight daily gel-cream for comfortable-feeling skin.",
+  other: { "facebook-domain-verification": "plz5x0br48m1cwycipnn90pngxm8nj" },
   robots: indexStorefront ? undefined : { index: false, follow: false },
   icons: { icon: "/brand/soothe-studio-logo.png", apple: "/brand/soothe-studio-logo.png" },
 };

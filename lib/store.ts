@@ -22,6 +22,8 @@ export type StorefrontOffer = {
   unitPricePaise: number | null;
   compareAtPaise: number | null;
   discountEndsAt: string | null;
+  quantityPrices: { quantity: number; totalPricePaise: number }[];
+  quantityOfferEndsAt: string | null;
   shippingPaise: number | null;
   razorpayEnabled: boolean;
   currency: "INR";
@@ -63,5 +65,15 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
 
 export function formatMoney(paise: number, currency = "INR") {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 2 }).format(paise / 100);
+}
+
+export function getQuantityTotalPrice(
+  unitPricePaise: number | null,
+  quantity: number,
+  quantityPrices: StorefrontOffer["quantityPrices"] = [],
+) {
+  const tierPrice = quantityPrices.find(option => option.quantity === quantity)?.totalPricePaise;
+  if (Number.isSafeInteger(tierPrice) && tierPrice! > 0) return tierPrice!;
+  return unitPricePaise === null ? null : unitPricePaise * quantity;
 }
 

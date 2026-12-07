@@ -3,6 +3,13 @@ import { TEST_PRICE_ONLY } from "@/lib/config";
 import { getStoreSettings } from "@/lib/store-settings";
 import type { StoreConfig, StorefrontOffer } from "@/lib/store";
 
+const QUANTITY_OFFER_ENDS_AT = "2026-12-14T18:41:21.000Z";
+const QUANTITY_OFFER_PRICES = [
+  { quantity: 1, totalPricePaise: 114900 },
+  { quantity: 2, totalPricePaise: 199900 },
+  { quantity: 3, totalPricePaise: 279900 },
+];
+
 export const missingLaunchDetails = [
   ...Object.entries(seller).filter(([, value]) => !value.trim()).map(([key]) => `seller.${key}`),
   ...Object.entries(stock).filter(([key, value]) => key !== "mrpPaise" && !value).map(([key]) => `stock.${key}`),
@@ -37,13 +44,17 @@ export function toStorefrontOffer(settings: StoreConfig): StorefrontOffer {
   const hasConfiguredDiscount = configuredPricePaise !== null && configuredCompareAt !== null && configuredCompareAt > configuredPricePaise;
   const discountActive = hasConfiguredDiscount && Number.isFinite(endMs) && endMs > Date.now();
   const discountExpired = hasConfiguredDiscount && Number.isFinite(endMs) && endMs <= Date.now();
-  const unitPricePaise = discountExpired ? configuredCompareAt : configuredPricePaise;
-  const compareAtPaise = discountActive ? configuredCompareAt : null;
+  const quantityOfferEndMs = Date.parse(QUANTITY_OFFER_ENDS_AT);
+  const quantityOfferActive = Number.isFinite(quantityOfferEndMs) && quantityOfferEndMs > Date.now();
+  const unitPricePaise = quantityOfferActive ? QUANTITY_OFFER_PRICES[0].totalPricePaise : discountExpired ? configuredCompareAt : configuredPricePaise;
+  const compareAtPaise = quantityOfferActive ? null : discountActive ? configuredCompareAt : null;
 
   return {
     unitPricePaise,
     compareAtPaise,
     discountEndsAt: discountActive ? new Date(endMs).toISOString() : null,
+    quantityPrices: quantityOfferActive ? QUANTITY_OFFER_PRICES : [],
+    quantityOfferEndsAt: quantityOfferActive ? new Date(quantityOfferEndMs).toISOString() : null,
     shippingPaise,
     razorpayEnabled: storefrontLive && (localRazorpayTest || settings.razorpayEnabled) && testKeyAllowed && Boolean(keyId && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET),
     currency: settings.currency,

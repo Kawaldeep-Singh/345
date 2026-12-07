@@ -8,7 +8,7 @@ import { ensureOrderIndexes, generateOrderNumber } from "@/lib/order-security";
 import { readJson } from "@/lib/request-json";
 import { rateLimit } from "@/lib/rate-limit";
 import { getStorefrontOffer } from "@/lib/storefront";
-import type { OrderRecord } from "@/lib/store";
+import { getQuantityTotalPrice, type OrderRecord } from "@/lib/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,7 +52,9 @@ export async function POST(request: Request) {
     const unitPricePaise = offer.unitPricePaise;
     const shippingPaise = offer.shippingPaise;
     if (unitPricePaise === null || shippingPaise === null) return NextResponse.json({ error: "Set a valid selling price and shipping fee in admin first." }, { status: 503 });
-    const amount = unitPricePaise * quantity + shippingPaise;
+    const subtotal = getQuantityTotalPrice(unitPricePaise, quantity, offer.quantityPrices);
+    if (subtotal === null) return NextResponse.json({ error: "Set a valid selling price and shipping fee in admin first." }, { status: 503 });
+    const amount = subtotal + shippingPaise;
     if (!Number.isSafeInteger(amount) || amount < 100) {
       return NextResponse.json({ error: "The configured checkout total is below Razorpay's minimum." }, { status: 503 });
     }
@@ -73,9 +75,10 @@ export async function POST(request: Request) {
       if (!/^order_[A-Za-z0-9]+$/.test(gatewayOrder.id) || Number(gatewayOrder.amount) !== amount || gatewayOrder.currency !== "INR") {
         throw new Error("Invalid Razorpay order response.");
       }
+      const effectiveUnitPricePaise = subtotal / quantity;
       const order: OrderRecord = {
-        orderNumber, orderNumberVersion: 2, customer, address, quantity, unitPricePaise,
-        compareAtPaise: offer.compareAtPaise ?? unitPricePaise, discountPaise: offer.compareAtPaise ? (offer.compareAtPaise - unitPricePaise) * quantity : 0, shippingPaise,
+        orderNumber, orderNumberVersion: 2, customer, address, quantity, unitPricePaise: effectiveUnitPricePaise,
+        compareAtPaise: offer.compareAtPaise ?? effectiveUnitPricePaise, discountPaise: offer.compareAtPaise ? Math.max(0, offer.compareAtPaise * quantity - subtotal) : 0, shippingPaise,
         totalPaise: amount, currency: "INR", paymentMethod: "razorpay", paymentStatus: "pending",
         razorpayOrderId: gatewayOrder.id, status: "received", createdAt: now, updatedAt: now,
       };

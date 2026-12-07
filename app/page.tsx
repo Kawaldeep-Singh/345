@@ -6,7 +6,6 @@ import { getStorefrontOffer, storefrontLive } from "@/lib/storefront";
 import SiteExperience from "./site-experience";
 import StoreFooter from "./store-footer";
 import { faqs } from "@/content/brand-data";
-import { UNIT_PRICE_PAISE } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +43,7 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   const offer = await getStorefrontOffer().catch(() => null);
-  const unitPricePaise = offer?.unitPricePaise ?? UNIT_PRICE_PAISE;
+  const unitPricePaise = offer?.unitPricePaise ?? null;
   const product = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -54,13 +53,13 @@ export default async function Home() {
     brand: { "@type": "Brand", name: "Dr. Althea" },
     image: [new URL("/images/pack.png", siteUrl).href],
     description,
-    offers: {
+    ...(unitPricePaise !== null && offer?.razorpayEnabled ? { offers: {
         "@type": "Offer",
         url: siteUrl.href,
         price: (unitPricePaise / 100).toFixed(2),
         priceCurrency: "INR",
         seller: { "@type": "Organization", name: "Soothe Studio", url: siteUrl.href },
-    },
+    } } : {}),
   };
   const organization = {
     "@context": "https://schema.org",

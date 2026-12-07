@@ -5,7 +5,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { type FormEvent, useRef, useState } from "react";
 import { INDIAN_STATES } from "@/lib/indian-states";
-import { MAX_QUANTITY, SHIPPING_PAISE, UNIT_PRICE_PAISE } from "@/lib/config";
+import { MAX_QUANTITY } from "@/lib/config";
 import { formatMoney } from "@/lib/store";
 
 type Fields = { name: string; phone: string; email: string; line1: string; line2: string; city: string; pin: string; state: string; consent: boolean };
@@ -32,7 +32,7 @@ function fieldError(key: FieldKey, fields: Fields): string {
   }
 }
 
-export default function CheckoutForm({ initialQuantity, enabled }: { initialQuantity: number; enabled: boolean }) {
+export default function CheckoutForm({ initialQuantity, enabled, offer }: { initialQuantity: number; enabled: boolean; offer: { unitPricePaise: number; shippingPaise: number } }) {
   const [fields, setFields] = useState<Fields>(empty);
   const [quantity, setQuantity] = useState(Math.min(MAX_QUANTITY, Math.max(1, initialQuantity)));
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
@@ -41,8 +41,8 @@ export default function CheckoutForm({ initialQuantity, enabled }: { initialQuan
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const paymentState = useRef<"idle" | "open" | "failed" | "verifying">("idle");
-  const subtotal = UNIT_PRICE_PAISE * quantity;
-  const total = subtotal + SHIPPING_PAISE;
+  const subtotal = offer.unitPricePaise * quantity;
+  const total = subtotal + offer.shippingPaise;
 
   function change(key: FieldKey, value: string | boolean) {
     const next = { ...fields, [key]: value } as Fields;

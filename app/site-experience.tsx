@@ -14,7 +14,6 @@ import {
 } from "@/content/brand-data";
 import { fulfilment, seller, stock } from "@/content/seller";
 import { formatMoney, PRODUCT_NAME, type StorefrontOffer } from "@/lib/store";
-import { UNIT_PRICE_PAISE } from "@/lib/config";
 import ProductPrice from "./product-price";
 import ProductGallery from "./product-gallery";
 
@@ -24,7 +23,7 @@ type SiteExperienceProps = {
 };
 
 export default function SiteExperience({ offer, preview }: SiteExperienceProps) {
-  const price = offer?.unitPricePaise ?? UNIT_PRICE_PAISE;
+  const price = offer?.unitPricePaise ?? null;
   const compareAt = preview ? null : offer?.compareAtPaise ?? null;
   const checkoutLabel = preview ? "Preview checkout" : "Continue to checkout";
   const [quantity, setQuantity] = useState(1);
@@ -115,7 +114,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
       <button className="soothe-cart-button" type="button" aria-label={`Open bag, ${quantity} items`} onClick={() => setCartOpen(true)}>Bag <span>{quantity}</span></button>
       <Link className="nav-buy" href={checkoutHref}>{preview ? checkoutLabel : "Buy now"}</Link>
     </header>
-    {cartOpen && <div className="soothe-cart-backdrop" role="presentation" onClick={() => setCartOpen(false)}><aside className="soothe-cart-drawer" role="dialog" aria-modal="true" aria-label="Your bag" onClick={event => event.stopPropagation()}><button type="button" className="soothe-cart-close" onClick={() => setCartOpen(false)} aria-label="Close bag">×</button><p className="eyebrow">Your bag</p><h2>One daily ritual.</h2><div className="soothe-cart-item"><Image src="/images/pack.png" alt="Dr. Althea 345 Relief Cream" width={72} height={88}/><div><strong>Dr. Althea 345 Relief Cream</strong><span>50 ml · Qty {quantity}</span><b>{formatMoney(price * quantity)}</b></div></div><Link className="button button-dark" href={checkoutHref}>Go to checkout</Link></aside></div>}
+    {cartOpen && <div className="soothe-cart-backdrop" role="presentation" onClick={() => setCartOpen(false)}><aside className="soothe-cart-drawer" role="dialog" aria-modal="true" aria-label="Your bag" onClick={event => event.stopPropagation()}><button type="button" className="soothe-cart-close" onClick={() => setCartOpen(false)} aria-label="Close bag">×</button><p className="eyebrow">Your bag</p><h2>One daily ritual.</h2><div className="soothe-cart-item"><Image src="/images/pack.png" alt="Dr. Althea 345 Relief Cream" width={72} height={88}/><div><strong>Dr. Althea 345 Relief Cream</strong><span>50 ml · Qty {quantity}</span><b>{price === null ? "Price unavailable" : formatMoney(price * quantity)}</b></div></div><Link className="button button-dark" href={checkoutHref}>Go to checkout</Link></aside></div>}
 
     <main id="top">
       <section className="hero v2-hero soothe-hero" aria-labelledby="hero-title">
@@ -139,7 +138,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
             <button type="button" className="is-unavailable" disabled><span className="v2-set-card-top"><strong>Bundle</strong></span><span className="v2-set-card-meta"><span className="v2-set-soon">Coming soon</span></span></button>
           </div>
           <div className="soothe-quantity-sets" aria-label="Choose quantity">
-            {[1, 2, 3].map((count) => <button key={count} type="button" className={quantity === count ? "is-selected" : ""} aria-pressed={quantity === count} onClick={() => setQuantity(count)}><strong>{count} {count === 1 ? "tube" : "tubes"}</strong><span>{formatMoney(price * count)}</span></button>)}
+            {[1, 2, 3].map((count) => <button key={count} type="button" className={quantity === count ? "is-selected" : ""} aria-pressed={quantity === count} onClick={() => setQuantity(count)}><strong>{count} {count === 1 ? "tube" : "tubes"}</strong><span>{price === null ? "Price unavailable" : formatMoney(price * count)}</span></button>)}
           </div>
           <ProductPrice price={price} compareAt={compareAt} preview={preview} />
           <div className="v2-purchase-row">

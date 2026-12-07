@@ -1,5 +1,5 @@
 import { fulfilment, seller, stock } from "@/content/seller";
-import { SHIPPING_PAISE, TEST_PRICE_ONLY, UNIT_PRICE_PAISE } from "@/lib/config";
+import { TEST_PRICE_ONLY } from "@/lib/config";
 import { getStoreSettings } from "@/lib/store-settings";
 import type { StoreConfig, StorefrontOffer } from "@/lib/store";
 
@@ -26,9 +26,11 @@ export function toStorefrontOffer(settings: StoreConfig): StorefrontOffer {
   const livePriceAllowed = !TEST_PRICE_ONLY || keyId.startsWith("rzp_test_");
   const validKeyMode = keyId.startsWith("rzp_test_") || keyId.startsWith("rzp_live_");
   const testKeyAllowed = livePriceAllowed && validKeyMode;
-  const unitPricePaise = testKeyAllowed ? UNIT_PRICE_PAISE : null;
-  const shippingPaise = SHIPPING_PAISE;
-  const compareAtPaise = null;
+  const unitPricePaise = Number.isSafeInteger(settings.unitPricePaise) && (settings.unitPricePaise ?? 0) > 0 && testKeyAllowed
+    ? settings.unitPricePaise
+    : null;
+  const shippingPaise = Number.isSafeInteger(settings.shippingPaise) && settings.shippingPaise >= 0 ? settings.shippingPaise : null;
+  const compareAtPaise = settings.compareAtPaise;
 
   return {
     unitPricePaise,

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import Razorpay from "razorpay";
 import { NextResponse } from "next/server";
-import { MAX_QUANTITY, SHIPPING_PAISE, UNIT_PRICE_PAISE } from "@/lib/config";
+import { MAX_QUANTITY } from "@/lib/config";
 import { checkoutCredentials } from "@/lib/checkout-credentials";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { getDatabase } from "@/lib/mongodb";
@@ -35,7 +35,10 @@ export async function POST(request: Request) {
       Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUANTITY && body.consent === true;
     if (!valid) return NextResponse.json({ error: "Please correct the highlighted delivery details." }, { status: 400 });
 
-    const amount = UNIT_PRICE_PAISE * quantity + SHIPPING_PAISE;
+    const unitPricePaise = offer.unitPricePaise;
+    const shippingPaise = offer.shippingPaise;
+    if (unitPricePaise === null || shippingPaise === null) return NextResponse.json({ error: "Set a valid selling price and shipping fee in admin first." }, { status: 503 });
+    const amount = unitPricePaise * quantity + shippingPaise;
     const now = new Date();
     const orderNumber = `DA345-${now.toISOString().slice(2, 10).replaceAll("-", "")}-${(randomBytes(4).readUInt32BE(0) % 100000).toString().padStart(5, "0")}`;
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
@@ -50,8 +53,8 @@ export async function POST(request: Request) {
     if (!gatewayOrder.id || Number(gatewayOrder.amount) !== amount) throw new Error("Invalid Razorpay order response.");
 
     const order: OrderRecord = {
-      orderNumber, customer, address, quantity, unitPricePaise: UNIT_PRICE_PAISE,
-      compareAtPaise: UNIT_PRICE_PAISE, discountPaise: 0, shippingPaise: SHIPPING_PAISE,
+      orderNumber, customer, address, quantity, unitPricePaise,
+      compareAtPaise: offer.compareAtPaise ?? unitPricePaise, discountPaise: offer.compareAtPaise ? (offer.compareAtPaise - unitPricePaise) * quantity : 0, shippingPaise,
       totalPaise: amount, currency: "INR", paymentMethod: "razorpay", paymentStatus: "pending",
       razorpayOrderId: gatewayOrder.id, status: "received", createdAt: now, updatedAt: now,
     };

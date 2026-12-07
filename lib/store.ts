@@ -28,6 +28,7 @@ export type StorefrontOffer = {
 export type OrderRecord = {
   _id?: ObjectId;
   orderNumber: string;
+  orderNumberVersion?: 2;
   customer: { name: string; email: string; phone: string };
   address: { line1: string; line2: string; city: string; state: string; postalCode: string; country: string; note: string };
   quantity: number;

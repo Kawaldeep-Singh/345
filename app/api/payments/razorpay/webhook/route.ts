@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
+import { readBoundedText } from "@/lib/request-json";
 import type { OrderRecord } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -13,26 +14,37 @@ export async function POST(request: Request) {
   const signature = request.headers.get("x-razorpay-signature") || "";
   if (!secret) return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
 
-  const rawBody = await request.text();
-  if (rawBody.length > 1_000_000) return NextResponse.json({ error: "Payload too large." }, { status: 413 });
-  if (!verifyRazorpaySignature(rawBody, signature, secret)) return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 });
+  const raw = await readBoundedText(request, 1_000_000);
+  if (!raw.ok) return NextResponse.json({ error: raw.status === 413 ? "Payload too large." : "Invalid webhook payload." }, { status: raw.status });
+  if (!verifyRazorpaySignature(raw.value, signature, secret)) return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 });
 
   try {
-    const event = JSON.parse(rawBody) as {
+    const event = JSON.parse(raw.value) as {
       event?: string;
       payload?: { payment?: { entity?: CapturedPayment } };
     };
     if (event.event !== "payment.captured") return NextResponse.json({ received: true });
     const payment = event.payload?.payment?.entity;
-    if (!payment?.id || !payment.order_id || !Number.isSafeInteger(payment.amount) || payment.status !== "captured") {
+    const amount = payment?.amount;
+    if (!payment?.id || !/^pay_[A-Za-z0-9]+$/.test(payment.id) || !payment.order_id ||
+      !/^order_[A-Za-z0-9]+$/.test(payment.order_id) || typeof amount !== "number" || !Number.isSafeInteger(amount) ||
+      amount <= 0 || payment.currency !== "INR" || payment.status !== "captured") {
       return NextResponse.json({ error: "Invalid captured payment payload." }, { status: 400 });
     }
 
     const db = await getDatabase();
-    await db.collection<OrderRecord>("orders").updateOne(
+    const orders = db.collection<OrderRecord>("orders");
+    const update = await orders.updateOne(
       { paymentMethod: "razorpay", razorpayOrderId: payment.order_id, totalPaise: payment.amount, currency: payment.currency, paymentStatus: { $ne: "paid" } },
       { $set: { paymentStatus: "paid", razorpayPaymentId: payment.id, updatedAt: new Date() } },
     );
+    if (!update.modifiedCount) {
+      const current = await orders.findOne({ paymentMethod: "razorpay", razorpayOrderId: payment.order_id });
+      if (current && (current.totalPaise !== payment.amount || current.currency !== payment.currency ||
+        current.paymentStatus !== "paid" || current.razorpayPaymentId !== payment.id)) {
+        return NextResponse.json({ error: "Payment does not match the order state." }, { status: 409 });
+      }
+    }
     return NextResponse.json({ received: true });
   } catch {
     return NextResponse.json({ error: "Webhook processing failed." }, { status: 503 });

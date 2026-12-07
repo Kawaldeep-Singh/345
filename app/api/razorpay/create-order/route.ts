@@ -1,10 +1,12 @@
-import { randomBytes } from "node:crypto";
 import Razorpay from "razorpay";
 import { NextResponse } from "next/server";
 import { MAX_QUANTITY } from "@/lib/config";
 import { checkoutCredentials } from "@/lib/checkout-credentials";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { getDatabase } from "@/lib/mongodb";
+import { ensureOrderIndexes, generateOrderNumber } from "@/lib/order-security";
+import { readJson } from "@/lib/request-json";
+import { rateLimit } from "@/lib/rate-limit";
 import { getStorefrontOffer } from "@/lib/storefront";
 import type { OrderRecord } from "@/lib/store";
 
@@ -15,11 +17,16 @@ const clean = (value: unknown, limit: number) => typeof value === "string" ? val
 
 export async function POST(request: Request) {
   try {
+    if (await rateLimit(request, "checkout-order", 10, 15 * 60 * 1000)) {
+      return NextResponse.json({ error: "Too many checkout attempts. Please wait and try again." }, { status: 429, headers: { "Cache-Control": "no-store" } });
+    }
     const { keyId, keySecret } = checkoutCredentials();
     const offer = await getStorefrontOffer();
     if (!offer.razorpayEnabled) return NextResponse.json({ error: "Checkout is not available yet." }, { status: 503 });
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object") return NextResponse.json({ error: "Please check your details." }, { status: 400 });
+    const parsedBody = await readJson(request, 8192);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.status === 413 ? "Checkout request is too large." : "Please check your details." }, { status: parsedBody.status });
+    const body = parsedBody.value as Record<string, unknown> | null;
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Please check your details." }, { status: 400 });
 
     const customer = {
       name: clean(body.name, 100), email: clean(body.email, 254).toLowerCase(), phone: clean(body.phone, 20),
@@ -28,8 +35,15 @@ export async function POST(request: Request) {
       line1: clean(body.line1, 180), line2: clean(body.line2, 180), city: clean(body.city, 100),
       state: clean(body.state, 100), postalCode: clean(body.postalCode, 6), country: "India", note: "",
     };
-    const quantity = body.quantity;
-    const valid = customer.name.length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) &&
+    const quantity = typeof body.quantity === "number" ? body.quantity : Number.NaN;
+    const valid = typeof body.name === "string" && body.name.trim().length >= 2 && body.name.length <= 100 &&
+      typeof body.email === "string" && body.email.length <= 254 && customer.name.length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) &&
+      typeof body.phone === "string" && body.phone.length <= 20 &&
+      typeof body.line1 === "string" && body.line1.trim().length >= 5 && body.line1.length <= 180 &&
+      (body.line2 === undefined || (typeof body.line2 === "string" && body.line2.length <= 180)) &&
+      typeof body.city === "string" && body.city.trim().length >= 2 && body.city.length <= 100 &&
+      typeof body.state === "string" && body.state.length <= 100 &&
+      typeof body.postalCode === "string" && body.postalCode.length === 6 &&
       /^[6-9]\d{9}$/.test(customer.phone) && address.line1.length >= 5 && address.city.length >= 2 &&
       /^[1-9]\d{5}$/.test(address.postalCode) && INDIAN_STATES.some(state => state === address.state) &&
       Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUANTITY && body.consent === true;
@@ -39,27 +53,40 @@ export async function POST(request: Request) {
     const shippingPaise = offer.shippingPaise;
     if (unitPricePaise === null || shippingPaise === null) return NextResponse.json({ error: "Set a valid selling price and shipping fee in admin first." }, { status: 503 });
     const amount = unitPricePaise * quantity + shippingPaise;
+    if (!Number.isSafeInteger(amount) || amount < 100) {
+      return NextResponse.json({ error: "The configured checkout total is below Razorpay's minimum." }, { status: 503 });
+    }
     const now = new Date();
-    const orderNumber = `DA345-${now.toISOString().slice(2, 10).replaceAll("-", "")}-${(randomBytes(4).readUInt32BE(0) % 100000).toString().padStart(5, "0")}`;
+    const orders = (await getDatabase()).collection<OrderRecord>("orders");
+    await ensureOrderIndexes(orders);
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
-    const gatewayOrder = await razorpay.orders.create({
-      amount, currency: "INR", receipt: orderNumber,
-      notes: {
-        orderNumber, name: customer.name, email: customer.email, phone: customer.phone,
-        address: address.line1, landmark: address.line2, city: address.city, state: address.state,
-        pin: address.postalCode, quantity: String(quantity),
-      },
-    });
-    if (!gatewayOrder.id || Number(gatewayOrder.amount) !== amount) throw new Error("Invalid Razorpay order response.");
-
-    const order: OrderRecord = {
-      orderNumber, customer, address, quantity, unitPricePaise,
-      compareAtPaise: offer.compareAtPaise ?? unitPricePaise, discountPaise: offer.compareAtPaise ? (offer.compareAtPaise - unitPricePaise) * quantity : 0, shippingPaise,
-      totalPaise: amount, currency: "INR", paymentMethod: "razorpay", paymentStatus: "pending",
-      razorpayOrderId: gatewayOrder.id, status: "received", createdAt: now, updatedAt: now,
-    };
-    await (await getDatabase()).collection<OrderRecord>("orders").insertOne(order);
-    return NextResponse.json({ orderId: gatewayOrder.id, orderNumber, amount, keyId }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const orderNumber = generateOrderNumber();
+      const gatewayOrder = await razorpay.orders.create({
+        amount, currency: "INR", receipt: orderNumber,
+        notes: {
+          orderNumber, name: customer.name, email: customer.email, phone: customer.phone,
+          address: address.line1, landmark: address.line2, city: address.city, state: address.state,
+          pin: address.postalCode, quantity: String(quantity),
+        },
+      });
+      if (!/^order_[A-Za-z0-9]+$/.test(gatewayOrder.id) || Number(gatewayOrder.amount) !== amount || gatewayOrder.currency !== "INR") {
+        throw new Error("Invalid Razorpay order response.");
+      }
+      const order: OrderRecord = {
+        orderNumber, orderNumberVersion: 2, customer, address, quantity, unitPricePaise,
+        compareAtPaise: offer.compareAtPaise ?? unitPricePaise, discountPaise: offer.compareAtPaise ? (offer.compareAtPaise - unitPricePaise) * quantity : 0, shippingPaise,
+        totalPaise: amount, currency: "INR", paymentMethod: "razorpay", paymentStatus: "pending",
+        razorpayOrderId: gatewayOrder.id, status: "received", createdAt: now, updatedAt: now,
+      };
+      try {
+        await orders.insertOne(order);
+        return NextResponse.json({ orderId: gatewayOrder.id, orderNumber, amount, keyId }, { status: 201, headers: { "Cache-Control": "no-store" } });
+      } catch (error) {
+        if (!(error && typeof error === "object" && "code" in error && error.code === 11000) || attempt === 2) throw error;
+      }
+    }
+    throw new Error("Could not allocate a unique order number.");
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message.includes("test keys") || message.includes("keys are missing")) return NextResponse.json({ error: message }, { status: 503 });

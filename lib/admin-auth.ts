@@ -6,7 +6,7 @@ const SESSION_SECONDS = 60 * 60 * 8;
 
 export function isSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  if (!origin) return true;
+  if (!origin) return false;
   try {
     const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
     return Boolean(host && new URL(origin).host.toLowerCase() === host.toLowerCase());
@@ -61,7 +61,7 @@ export function isAdminSession(token: string | undefined) {
   try {
     if (!token) return false;
     const [payload, signature] = token.split(".");
-    if (!payload || !signature || !safeEqual(signature, sign(payload))) return false;
+    if (token.split(".").length !== 2 || !payload || !signature || !safeEqual(signature, sign(payload))) return false;
     const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { email?: string; exp?: number };
     return typeof session.email === "string" && session.email.toLowerCase() === process.env.ADMIN_EMAIL?.trim().toLowerCase() && typeof session.exp === "number" && session.exp > Date.now() / 1000;
   } catch {

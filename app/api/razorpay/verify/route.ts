@@ -4,6 +4,7 @@ import { checkoutCredentials } from "@/lib/checkout-credentials";
 import { getDatabase } from "@/lib/mongodb";
 import { razorpayRequest } from "@/lib/razorpay";
 import type { OrderRecord } from "@/lib/store";
+import { readJson } from "@/lib/request-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,12 +13,14 @@ type Payment = { id: string; order_id: string; amount: number; currency: string;
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json().catch(() => null);
+    const parsedBody = await readJson(request, 2048);
+    if (!parsedBody.ok) return NextResponse.json({ error: "Invalid payment details." }, { status: parsedBody.status });
+    const body = parsedBody.value as Record<string, unknown> | null;
     const orderNumber = typeof body?.orderNumber === "string" ? body.orderNumber : "";
     const orderId = typeof body?.razorpay_order_id === "string" ? body.razorpay_order_id : "";
     const paymentId = typeof body?.razorpay_payment_id === "string" ? body.razorpay_payment_id : "";
     const signature = typeof body?.razorpay_signature === "string" ? body.razorpay_signature : "";
-    if (!/^DA345-\d{6}-\d{5}$/.test(orderNumber) || !/^order_[A-Za-z0-9]+$/.test(orderId) ||
+    if (!/^(?:\d{10}|DA345-\d{6}-\d{5})$/.test(orderNumber) || !/^order_[A-Za-z0-9]+$/.test(orderId) ||
       !/^pay_[A-Za-z0-9]+$/.test(paymentId) || !/^[a-f\d]{64}$/i.test(signature)) {
       return NextResponse.json({ error: "Invalid payment details." }, { status: 400 });
     }
@@ -39,10 +42,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Payment is still being confirmed. Keep your order number." }, { status: 409 });
     }
 
-    await orders.updateOne(
+    const update = await orders.updateOne(
       { orderNumber, razorpayOrderId: orderId, paymentStatus: { $ne: "paid" } },
       { $set: { paymentStatus: "paid", razorpayPaymentId: paymentId, updatedAt: new Date() } },
     );
+    if (!update.modifiedCount) {
+      const current = await orders.findOne({ orderNumber, razorpayOrderId: orderId });
+      if (current?.paymentStatus !== "paid" || current.razorpayPaymentId !== paymentId) {
+        return NextResponse.json({ error: "This order has already been confirmed with a different payment." }, { status: 409 });
+      }
+    }
     // TODO: Send the order confirmation email after this verified payment. The payment.captured webhook is the backup path.
     return NextResponse.json({ ok: true, orderNumber, paymentId, amount: order.totalPaise }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

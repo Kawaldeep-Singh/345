@@ -3,9 +3,18 @@ import { stock } from "@/content/seller";
 import { isAdminRequest, isSameOrigin } from "@/lib/admin-auth";
 import { getDatabase } from "@/lib/mongodb";
 import { DEFAULT_STORE_CONFIG, STORE_CONFIG_ID, type StoreConfig } from "@/lib/store";
+import { readJson } from "@/lib/request-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function rupeesToPaise(value: unknown): number | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const raw = String(value).trim();
+  if (!/^(?:0|[1-9]\d{0,8})(?:\.\d{1,2})?$/.test(raw)) return null;
+  const amount = Number(raw) * 100;
+  return Number.isSafeInteger(amount) ? amount : null;
+}
 
 export async function GET(request: NextRequest) {
   if (!isAdminRequest(request)) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
@@ -25,12 +34,18 @@ export async function PUT(request: NextRequest) {
   if (!isAdminRequest(request)) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   try {
-    const { priceRupees, compareAtRupees, shippingRupees, razorpayEnabled, stockQuantity } = await request.json();
-    const price = Math.round(Number(priceRupees) * 100);
-    const hasCompareAt = compareAtRupees !== undefined && compareAtRupees !== null && String(compareAtRupees).trim() !== "";
-    const compareAt = hasCompareAt ? Math.round(Number(compareAtRupees) * 100) : null;
-    const shipping = Math.round(Number(shippingRupees) * 100);
-    if (!Number.isSafeInteger(price) || price < 1 || price > 100000000 || !Number.isSafeInteger(shipping) || shipping < 0 || shipping > 10000000 || typeof razorpayEnabled !== "boolean") {
+    const parsedBody = await readJson(request, 4096);
+    if (!parsedBody.ok) return NextResponse.json({ error: "Invalid settings." }, { status: parsedBody.status });
+    const body = parsedBody.value as Record<string, unknown> | null;
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid settings." }, { status: 400 });
+    const { priceRupees, compareAtRupees, shippingRupees, razorpayEnabled, stockQuantity } = body;
+    const price = rupeesToPaise(priceRupees);
+    const hasCompareAt = compareAtRupees !== undefined && compareAtRupees !== null && compareAtRupees !== "";
+    const compareAt = hasCompareAt ? rupeesToPaise(compareAtRupees) : null;
+    const shipping = rupeesToPaise(shippingRupees);
+    const validStock = stockQuantity === undefined || (typeof stockQuantity === "number" && Number.isInteger(stockQuantity) && stockQuantity >= 0 && stockQuantity <= 1000000);
+    if (price === null || price < 1 || price > 100000000 || shipping === null || shipping < 0 || shipping > 10000000 ||
+      (hasCompareAt && compareAt === null) || typeof razorpayEnabled !== "boolean" || !validStock) {
       return NextResponse.json({ error: "Enter a valid selling price and shipping fee." }, { status: 400 });
     }
     if (stock.mrpPaise !== null && price > stock.mrpPaise) {
@@ -43,10 +58,7 @@ export async function PUT(request: NextRequest) {
     const db = await getDatabase();
     const collection = db.collection<StoreConfig>("settings");
     const existing = await collection.findOne({ _id: STORE_CONFIG_ID });
-    const parsedStock = stockQuantity !== undefined && stockQuantity !== null ? Number(stockQuantity) : undefined;
-    const nextStock = parsedStock !== undefined && Number.isInteger(parsedStock) && parsedStock >= 0 && parsedStock <= 1000000
-      ? parsedStock
-      : (existing?.stockQuantity ?? stock.initialQuantity);
+    const nextStock = stockQuantity ?? existing?.stockQuantity ?? stock.initialQuantity;
 
     const config: StoreConfig = {
       ...DEFAULT_STORE_CONFIG,
@@ -68,9 +80,12 @@ export async function PATCH(request: NextRequest) {
   if (!isAdminRequest(request)) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   try {
-    const body = await request.json();
-    const qty = Number(body?.stockQuantity);
-    if (!Number.isInteger(qty) || qty < 0 || qty > 1000000) {
+    const parsedBody = await readJson(request, 2048);
+    if (!parsedBody.ok) return NextResponse.json({ error: "Invalid stock count." }, { status: parsedBody.status });
+    const body = parsedBody.value as Record<string, unknown> | null;
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid stock count." }, { status: 400 });
+    const qty = body.stockQuantity;
+    if (typeof qty !== "number" || !Number.isInteger(qty) || qty < 0 || qty > 1000000) {
       return NextResponse.json({ error: "Enter a valid whole number between 0 and 1,000,000." }, { status: 400 });
     }
     const db = await getDatabase();

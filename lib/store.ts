@@ -2,7 +2,7 @@ import type { ObjectId } from "mongodb";
 
 export const STORE_CONFIG_ID = "primary";
 export const PRODUCT_NAME = "Dr. Althea 345 Relief Cream";
-export const ORDER_STATUSES = ["received", "confirmed", "shipped", "delivered", "cancelled"] as const;
+export const ORDER_STATUSES = ["received", "packed", "dispatched", "delivered", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export type StoreConfig = {
@@ -11,6 +11,7 @@ export type StoreConfig = {
   unitPricePaise: number | null;
   compareAtPaise: number | null;
   shippingPaise: number;
+  stockQuantity?: number;
   currency: "INR";
   razorpayEnabled: boolean;
   updatedAt?: Date | string;
@@ -41,6 +42,7 @@ export type OrderRecord = {
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   status: OrderStatus;
+  deletedAt?: Date | string | null;
   createdAt: Date;
   updatedAt: Date;
 };

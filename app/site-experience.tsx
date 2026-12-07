@@ -8,7 +8,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   faqs,
-  ingredientGroups,
   keyBenefits,
   keyIngredients,
 } from "@/content/brand-data";
@@ -31,7 +30,6 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
   const subtotal = price === null ? null : price * quantity;
   const [solidNav, setSolidNav] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [activeGroup, setActiveGroup] = useState(0);
   const [playingVideo, setPlayingVideo] = useState<string | null>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
@@ -80,8 +78,6 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         const photo = frame.querySelector<HTMLElement>(".parallax-photo");
         if (photo) gsap.to(photo, { yPercent: -5, scale: 1.07, ease: "none", scrollTrigger: { trigger: frame, start: "top bottom", end: "bottom top", scrub: 0.8 } });
       });
-      gsap.to(".texture-image", { scale: 1, ease: "none", scrollTrigger: { trigger: ".texture-section", start: "top bottom", end: "bottom top", scrub: 0.8 } });
-      ScrollTrigger.create({ trigger: ".concept-section", start: "top top", end: "bottom bottom", onUpdate: (self) => setActiveGroup(Math.min(2, Math.floor(self.progress * 3))) });
       const media = gsap.matchMedia();
       media.add("(min-width: 851px)", () => {
         const section = document.querySelector<HTMLElement>(".ritual-section");
@@ -181,24 +177,6 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
 
       <section className="v2-editorial-strip" aria-label="Product highlights"><span>Dr. Althea</span><span>345 ingredient concept</span><span>50 ml</span><span>AM + PM routine</span></section>
 
-
-      <section className="concept-section" id="concept" aria-label="The 3-4-5 ingredient concept">
-        <div className="concept-sticky">
-          <div className="concept-heading"><p className="eyebrow">The 3 · 4 · 5 concept</p><h2>Care, in balance.</h2></div>
-          <div className="concept-number" aria-hidden="true">{ingredientGroups[activeGroup].number}</div>
-          <div className="concept-copy" aria-live="polite" aria-atomic="true">
-            <p className="eyebrow">{ingredientGroups[activeGroup].number} ingredient group</p>
-            <h3>{ingredientGroups[activeGroup].title}</h3>
-            <p className="group-note">{ingredientGroups[activeGroup].note}</p>
-            <ul>{ingredientGroups[activeGroup].ingredients.map((ingredient) => <li key={ingredient}>{ingredient}</li>)}</ul>
-            <div className="concept-progress" aria-label={`Group ${activeGroup + 1} of 3`}>{ingredientGroups.map((group, i) => <span key={group.number} className={i === activeGroup ? "current" : ""} />)}</div>
-          </div>
-        </div>
-      </section>
-      <section className="texture-section" aria-labelledby="texture-title">
-        <div className="texture-frame"><Image className="texture-image" src="/images/texture.webp" alt="Close-up of a silky cream texture on a warm stone surface" fill sizes="100vw" loading="lazy" /></div>
-        <div className="texture-overlay"><p className="eyebrow">A lighter touch</p><h2 id="texture-title">Comfort, without <em>the weight.</em></h2><p>A silky, fast-absorbing gel-cream feel, made for a comfortable finish.</p></div>
-      </section>
       <section className="ingredients-section section-pad" id="ingredients">
         <div className="ingredients-heading reveal"><div className="section-label">INGREDIENT NOTES</div><h2>Simple care,<br /><em>considered.</em></h2><p>Selected ingredients, described with care.</p>
           <figure className="ingredient-still photo-reveal"><Image className="parallax-photo" src="/images/stone-water-still-life.webp" alt="Clear water and a single green leaf on pale travertine" fill sizes="(max-width: 850px) 100vw, 34vw" loading="lazy" /></figure>

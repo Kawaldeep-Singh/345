@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     const [activeVisitors, deliveredOrders] = await Promise.all([
       visitors.countDocuments({ lastSeen: { $gte: new Date(now.getTime() - 2 * 60 * 1000) } }),
-      db.collection<OrderRecord>("orders").countDocuments({ status: "delivered", updatedAt: { $gte: since } }),
+      db.collection<OrderRecord>("orders").countDocuments({ status: "delivered", deletedAt: null, updatedAt: { $gte: since } }),
     ]);
 
     return NextResponse.json({ activeVisitors, deliveredOrders }, { headers: { "Cache-Control": "no-store" } });

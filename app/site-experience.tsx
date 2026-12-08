@@ -15,6 +15,7 @@ import { fulfilment, seller, stock } from "@/content/seller";
 import { formatMoney, getQuantityTotalPrice, PRODUCT_NAME, type StorefrontOffer } from "@/lib/store";
 import ProductPrice from "./product-price";
 import ProductGallery from "./product-gallery";
+import { PRODUCT_CONTENT_ID, trackMetaPixel } from "./meta-pixel";
 
 type SiteExperienceProps = {
   offer: StorefrontOffer | null;
@@ -101,6 +102,26 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
     };
   }, []);
 
+  useEffect(() => {
+    if (preview || price === null) return;
+    trackMetaPixel("ViewContent", {
+      content_ids: [PRODUCT_CONTENT_ID],
+      content_type: "product",
+      value: price / 100,
+      currency: "INR",
+    });
+  }, [preview, price]);
+
+  function trackAddToCart() {
+    if (preview || subtotal === null) return;
+    trackMetaPixel("AddToCart", {
+      content_ids: [PRODUCT_CONTENT_ID],
+      content_type: "product",
+      value: subtotal / 100,
+      currency: "INR",
+    });
+  }
+
   return <>
     <div className="soothe-announcement">Free shipping on every order · Secure payments by Razorpay</div>
     <header className={`site-nav v2-nav soothe-header ${solidNav ? "is-solid" : ""}`}>
@@ -113,9 +134,9 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         <a href={`mailto:${seller.supportEmail}`}>Contact</a>
       </nav>
       <button className="soothe-cart-button" type="button" aria-label={`Open bag, ${quantity} items`} onClick={() => setCartOpen(true)}>Bag <span>{quantity}</span></button>
-      <Link className="nav-buy" href={checkoutHref}>{preview ? checkoutLabel : "Buy now"}</Link>
+      <Link className="nav-buy" href={checkoutHref} onClick={trackAddToCart}>{preview ? checkoutLabel : "Buy now"}</Link>
     </header>
-    {cartOpen && <div className="soothe-cart-backdrop" role="presentation" onClick={() => setCartOpen(false)}><aside className="soothe-cart-drawer" role="dialog" aria-modal="true" aria-label="Your bag" onClick={event => event.stopPropagation()}><button type="button" className="soothe-cart-close" onClick={() => setCartOpen(false)} aria-label="Close bag">×</button><p className="eyebrow">Your bag</p><h2>One daily ritual.</h2><div className="soothe-cart-item"><Image src="/images/pack.png" alt="Dr. Althea 345 Relief Cream" width={72} height={88}/><div><strong>Dr. Althea 345 Relief Cream</strong><span>50 ml · Qty {quantity}</span><b>{subtotal === null ? "Price unavailable" : formatMoney(subtotal)}</b></div></div><Link className="button button-dark" href={checkoutHref}>Go to checkout</Link></aside></div>}
+    {cartOpen && <div className="soothe-cart-backdrop" role="presentation" onClick={() => setCartOpen(false)}><aside className="soothe-cart-drawer" role="dialog" aria-modal="true" aria-label="Your bag" onClick={event => event.stopPropagation()}><button type="button" className="soothe-cart-close" onClick={() => setCartOpen(false)} aria-label="Close bag">×</button><p className="eyebrow">Your bag</p><h2>One daily ritual.</h2><div className="soothe-cart-item"><Image src="/images/pack.png" alt="Dr. Althea 345 Relief Cream" width={72} height={88}/><div><strong>Dr. Althea 345 Relief Cream</strong><span>50 ml · Qty {quantity}</span><b>{subtotal === null ? "Price unavailable" : formatMoney(subtotal)}</b></div></div><Link className="button button-dark" href={checkoutHref} onClick={trackAddToCart}>Go to checkout</Link></aside></div>}
 
     <main id="top">
       <section className="hero v2-hero soothe-hero" aria-labelledby="hero-title">
@@ -158,7 +179,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
               <strong>{subtotal === null ? "Price unavailable" : formatMoney(subtotal)}</strong>
             </div>
           </div>
-          <Link className="button button-dark v2-buy-button" href={checkoutHref}>
+          <Link className="button button-dark v2-buy-button" href={checkoutHref} onClick={trackAddToCart}>
             {preview ? checkoutLabel : "Buy now"}<span aria-hidden="true">↗</span>
           </Link>
           <p className="v2-razorpay-note">Secured by Razorpay · UPI, cards, netbanking</p>
@@ -287,7 +308,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
         </div>
         <div className="cta-actions reveal">
           <ProductPrice price={price} compareAt={compareAt} discountEndsAt={discountEndsAt} preview={preview} />
-          <Link className="retailer-button" href={checkoutHref}>{checkoutLabel} <span aria-hidden="true">&#8599;</span></Link>
+          <Link className="retailer-button" href={checkoutHref} onClick={trackAddToCart}>{checkoutLabel} <span aria-hidden="true">&#8599;</span></Link>
           <p className="cta-footnote">{offer?.razorpayEnabled ? "Secure online checkout" : `Sold by ${seller.name}`}</p>
         </div>
       </section>
@@ -324,7 +345,7 @@ export default function SiteExperience({ offer, preview }: SiteExperienceProps) 
     </main>
     <div className="v2-mobile-buy">
       <div aria-live="polite"><span>{quantity} {quantity === 1 ? "tube" : "tubes"} · {preview ? "Preview subtotal" : "Subtotal"}</span><strong>{subtotal === null ? "Price unavailable" : formatMoney(subtotal)}</strong></div>
-      <Link className="button button-dark" href={checkoutHref}>{checkoutLabel}<span aria-hidden="true">↗</span></Link>
+      <Link className="button button-dark" href={checkoutHref} onClick={trackAddToCart}>{checkoutLabel}<span aria-hidden="true">↗</span></Link>
     </div>
   </>;
 }

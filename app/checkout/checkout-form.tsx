@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import Script from "next/script";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { MAX_QUANTITY } from "@/lib/config";
 import { formatMoney, getQuantityTotalPrice } from "@/lib/store";
+import { PRODUCT_CONTENT_ID, trackMetaPixel } from "../meta-pixel";
 
 type Fields = { name: string; phone: string; email: string; line1: string; line2: string; city: string; pin: string; state: string; consent: boolean };
 type FieldKey = keyof Fields;
@@ -41,8 +42,20 @@ export default function CheckoutForm({ initialQuantity, enabled, offer }: { init
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const paymentState = useRef<"idle" | "open" | "failed" | "verifying">("idle");
+  const checkoutEventSent = useRef(false);
   const subtotal = getQuantityTotalPrice(offer.unitPricePaise, quantity, offer.quantityPrices) ?? 0;
   const total = subtotal + offer.shippingPaise;
+
+  useEffect(() => {
+    if (checkoutEventSent.current || total <= 0) return;
+    checkoutEventSent.current = true;
+    trackMetaPixel("InitiateCheckout", {
+      content_ids: [PRODUCT_CONTENT_ID],
+      content_type: "product",
+      value: total / 100,
+      currency: "INR",
+    });
+  }, [total]);
 
   function change(key: FieldKey, value: string | boolean) {
     const next = { ...fields, [key]: value } as Fields;
@@ -83,6 +96,12 @@ export default function CheckoutForm({ initialQuantity, enabled, offer }: { init
             const verified = await fetch("/api/razorpay/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderNumber: order.orderNumber, ...reply }) });
             const result = await verified.json();
             if (!verified.ok || result.ok !== true) throw new Error(result.error || "Payment confirmation is delayed.");
+            trackMetaPixel("Purchase", {
+              content_ids: [PRODUCT_CONTENT_ID],
+              content_type: "product",
+              value: result.amount / 100,
+              currency: "INR",
+            });
             sessionStorage.setItem(`soothe-studio-order:${order.orderNumber}`, JSON.stringify({
               orderNumber: order.orderNumber, name: fields.name, email: fields.email, phone: fields.phone,
               address: [fields.line1, fields.line2, fields.city, fields.state, fields.pin, "India"].filter(Boolean).join(", "),

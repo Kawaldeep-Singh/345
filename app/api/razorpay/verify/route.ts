@@ -5,6 +5,7 @@ import { getDatabase } from "@/lib/mongodb";
 import { razorpayRequest } from "@/lib/razorpay";
 import type { OrderRecord } from "@/lib/store";
 import { readJson } from "@/lib/request-json";
+import { makeMetaPurchaseEventId, sendMetaPurchaseOnce } from "@/lib/meta-capi";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,18 +43,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Payment is still being confirmed. Keep your order number." }, { status: 409 });
     }
 
-    const update = await orders.updateOne(
+    await orders.updateOne(
       { orderNumber, razorpayOrderId: orderId, paymentStatus: { $ne: "paid" } },
       { $set: { paymentStatus: "paid", razorpayPaymentId: paymentId, updatedAt: new Date() } },
     );
-    if (!update.modifiedCount) {
-      const current = await orders.findOne({ orderNumber, razorpayOrderId: orderId });
-      if (current?.paymentStatus !== "paid" || current.razorpayPaymentId !== paymentId) {
-        return NextResponse.json({ error: "This order has already been confirmed with a different payment." }, { status: 409 });
-      }
+    const paidOrder = await orders.findOne({ orderNumber, razorpayOrderId: orderId });
+    if (!paidOrder || paidOrder.paymentStatus !== "paid" || paidOrder.razorpayPaymentId !== paymentId) {
+      return NextResponse.json({ error: "This order has already been confirmed with a different payment." }, { status: 409 });
     }
+    await sendMetaPurchaseOnce(orders, paidOrder);
     // TODO: Send the order confirmation email after this verified payment. The payment.captured webhook is the backup path.
-    return NextResponse.json({ ok: true, orderNumber, paymentId, amount: order.totalPaise }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ok: true, orderNumber, paymentId, amount: order.totalPaise, eventId: makeMetaPurchaseEventId(orderNumber) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Checkout verification failed:", error);
     return NextResponse.json({ error: "Payment confirmation is delayed. Keep your order number." }, { status: 503 });

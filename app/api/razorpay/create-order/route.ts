@@ -9,6 +9,7 @@ import { readJson } from "@/lib/request-json";
 import { rateLimit } from "@/lib/rate-limit";
 import { getStorefrontOffer } from "@/lib/storefront";
 import { getQuantityTotalPrice, type OrderRecord } from "@/lib/store";
+import { getMetaAttributionFromRequest } from "@/lib/meta-capi";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,7 +81,9 @@ export async function POST(request: Request) {
         orderNumber, orderNumberVersion: 2, customer, address, quantity, unitPricePaise: effectiveUnitPricePaise,
         compareAtPaise: offer.compareAtPaise ?? effectiveUnitPricePaise, discountPaise: offer.compareAtPaise ? Math.max(0, offer.compareAtPaise * quantity - subtotal) : 0, shippingPaise,
         totalPaise: amount, currency: "INR", paymentMethod: "razorpay", paymentStatus: "pending",
-        razorpayOrderId: gatewayOrder.id, status: "received", createdAt: now, updatedAt: now,
+        razorpayOrderId: gatewayOrder.id,
+        ...(process.env.META_CAPI_ACCESS_TOKEN?.trim() ? { metaAttribution: getMetaAttributionFromRequest(request) } : {}),
+        status: "received", createdAt: now, updatedAt: now,
       };
       try {
         await orders.insertOne(order);

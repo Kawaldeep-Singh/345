@@ -7,7 +7,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { INDIAN_STATES } from "@/lib/indian-states";
 import { MAX_QUANTITY } from "@/lib/config";
 import { formatMoney, getQuantityTotalPrice } from "@/lib/store";
-import { PRODUCT_CONTENT_ID, trackMetaPixel } from "../meta-pixel";
+import { PRODUCT_CONTENT_ID, trackMetaPixel, trackMetaPurchase } from "../meta-pixel";
 
 type Fields = { name: string; phone: string; email: string; line1: string; line2: string; city: string; pin: string; state: string; consent: boolean };
 type FieldKey = keyof Fields;
@@ -96,12 +96,13 @@ export default function CheckoutForm({ initialQuantity, enabled, offer }: { init
             const verified = await fetch("/api/razorpay/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderNumber: order.orderNumber, ...reply }) });
             const result = await verified.json();
             if (!verified.ok || result.ok !== true) throw new Error(result.error || "Payment confirmation is delayed.");
-            trackMetaPixel("Purchase", {
+            trackMetaPurchase({
               content_ids: [PRODUCT_CONTENT_ID],
               content_type: "product",
               value: result.amount / 100,
               currency: "INR",
-            });
+              num_items: quantity,
+            }, result.eventId);
             sessionStorage.setItem(`soothe-studio-order:${order.orderNumber}`, JSON.stringify({
               orderNumber: order.orderNumber, name: fields.name, email: fields.email, phone: fields.phone,
               address: [fields.line1, fields.line2, fields.city, fields.state, fields.pin, "India"].filter(Boolean).join(", "),
@@ -134,7 +135,7 @@ export default function CheckoutForm({ initialQuantity, enabled, offer }: { init
           <label>PIN code<input {...fieldProps("pin")} inputMode="numeric" autoComplete="postal-code" maxLength={6} value={fields.pin} onChange={event => change("pin", event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit PIN" />{errorFor("pin")}</label>
           <label className="wide">State / Union Territory<select {...fieldProps("state")} autoComplete="address-level1" value={fields.state} onChange={event => change("state", event.target.value)}><option value="">Select state or UT</option>{INDIAN_STATES.map(state => <option key={state} value={state}>{state}</option>)}</select>{errorFor("state")}</label>
         </div>
-        <label className="checkout-privacy"><input id="checkout-consent" type="checkbox" checked={fields.consent} onChange={event => change("consent", event.target.checked)} onBlur={() => blur("consent")} aria-invalid={Boolean(errors.consent)} aria-describedby={errors.consent ? "error-consent" : undefined} /><span>I agree to use of my details for this order. <Link href="/policies/privacy">Privacy policy</Link>{errorFor("consent")}</span></label>
+        <label className="checkout-privacy"><input id="checkout-consent" type="checkbox" checked={fields.consent} onChange={event => change("consent", event.target.checked)} onBlur={() => blur("consent")} aria-invalid={Boolean(errors.consent)} aria-describedby={errors.consent ? "error-consent" : undefined} /><span>I agree to use of my details as described in the <Link href="/policies/privacy">Privacy policy</Link>.{errorFor("consent")}</span></label>
       </section>
 
       <aside className="checkout-payment-column" aria-label="Order and payment">

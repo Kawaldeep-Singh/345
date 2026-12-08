@@ -3,6 +3,7 @@ import { getDatabase } from "@/lib/mongodb";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
 import { readBoundedText } from "@/lib/request-json";
 import type { OrderRecord } from "@/lib/store";
+import { sendMetaPurchaseOnce } from "@/lib/meta-capi";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,17 +35,16 @@ export async function POST(request: Request) {
 
     const db = await getDatabase();
     const orders = db.collection<OrderRecord>("orders");
-    const update = await orders.updateOne(
+    await orders.updateOne(
       { paymentMethod: "razorpay", razorpayOrderId: payment.order_id, totalPaise: payment.amount, currency: payment.currency, paymentStatus: { $ne: "paid" } },
       { $set: { paymentStatus: "paid", razorpayPaymentId: payment.id, updatedAt: new Date() } },
     );
-    if (!update.modifiedCount) {
-      const current = await orders.findOne({ paymentMethod: "razorpay", razorpayOrderId: payment.order_id });
-      if (current && (current.totalPaise !== payment.amount || current.currency !== payment.currency ||
-        current.paymentStatus !== "paid" || current.razorpayPaymentId !== payment.id)) {
-        return NextResponse.json({ error: "Payment does not match the order state." }, { status: 409 });
-      }
+    const paidOrder = await orders.findOne({ paymentMethod: "razorpay", razorpayOrderId: payment.order_id });
+    if (paidOrder && (paidOrder.totalPaise !== payment.amount || paidOrder.currency !== payment.currency ||
+      paidOrder.paymentStatus !== "paid" || paidOrder.razorpayPaymentId !== payment.id)) {
+      return NextResponse.json({ error: "Payment does not match the order state." }, { status: 409 });
     }
+    if (paidOrder) await sendMetaPurchaseOnce(orders, paidOrder);
     return NextResponse.json({ received: true });
   } catch {
     return NextResponse.json({ error: "Webhook processing failed." }, { status: 503 });

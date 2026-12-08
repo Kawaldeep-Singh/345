@@ -18,8 +18,8 @@ const policies = {
   ],
   privacy: [
     ["Information you provide", "When you order, we collect your name, contact details, delivery address, order quantity and any delivery note you provide. Preview checkout calculates a sample total and does not collect these details."],
-    ["How we use it", "We use order details to process and deliver orders, contact you about fulfilment, answer support requests and maintain transaction records."],
-    ["Who receives it", "We use hosting, database and Razorpay payment services to run this storefront and may share the delivery information a courier needs to complete the order. Payment details are handled by Razorpay checkout."],
+    ["How we use it", "We use order details to process and deliver orders, contact you about fulfilment, answer support requests and maintain transaction records. We also use Meta Pixel and Meta Conversions API to measure advertising and purchase activity. For a verified purchase, the event, order value, product and quantity may be sent to Meta with your email and phone transformed using SHA-256 hashing, along with browser and connection data used for event matching."],
+    ["Who receives it", "We use hosting, database and Razorpay payment services to run this storefront and may share the delivery information a courier needs to complete the order. Meta Platforms receives the purchase measurement data described above. Payment details are handled by Razorpay checkout."],
     ["Your information", "Use the Contact page for questions or requests about your personal information. Order information may be retained to resolve disputes, maintain records or meet applicable obligations."],
   ],
   terms: [

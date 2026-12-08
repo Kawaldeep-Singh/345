@@ -46,6 +46,16 @@ export type OrderRecord = {
   paymentStatus?: "pending" | "paid" | "failed";
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
+  metaAttribution?: {
+    clientIpAddress?: string;
+    clientUserAgent?: string;
+    fbp?: string;
+    fbc?: string;
+  };
+  metaPurchaseEventSentAt?: Date;
+  metaPurchaseEventLeaseId?: string;
+  metaPurchaseEventLeaseUntil?: Date;
+  metaPurchaseEventAttempts?: number;
   status: OrderStatus;
   deletedAt?: Date | string | null;
   createdAt: Date;
